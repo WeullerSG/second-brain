@@ -1,10 +1,20 @@
 import React, { useMemo, useState } from "react";
-import { Check, ChevronRight, Clock, MoreHorizontal, Plus, Search, Timer, Trash2, Trophy, X } from "lucide-react";
+import { ArrowDownRight, Check, ChevronRight, Clock, Link2, MoreHorizontal, Plus, Search, Timer, Trash2, Trophy, Unlink, X } from "lucide-react";
 import { api } from "../../api";
 import type { NewPersonalRecord, WorkoutExercise } from "../../types";
 import { ExerciseAnimation } from "../ExerciseAnimation";
 import { Empty, MuscleDot, Sheet, epley, fmtClock, fmtKg, fmtNum, localIso } from "./shared";
-import { isCardio, toSessionExercises, type LiveExercise, type LiveSet, type LiveWorkoutApi } from "./useLiveWorkout";
+import {
+  isCardio,
+  roundLoad,
+  supersetLetters,
+  toSessionExercises,
+  type LiveExercise,
+  type LiveSet,
+  type LiveWorkoutApi,
+} from "./useLiveWorkout";
+
+const newId = () => Math.random().toString(36).slice(2, 10);
 
 const REST_OPTIONS = [0, 45, 60, 90, 120, 180];
 
@@ -28,9 +38,9 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
     let volume = 0;
     for (const ex of workout?.exercises || []) {
       for (const s of ex.sets) {
-        all++;
+        if (!s.dropOf) all++;
         if (s.done) {
-          done++;
+          if (!s.dropOf) done++;
           if (!s.warmup) volume += (Number(s.weight) || 0) * (Number(s.reps) || 0);
         }
       }
@@ -68,7 +78,7 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
         sets: e.sets.map((s, i) => {
           if (i === idx) return { ...s, ...patch };
           // Mudou a carga/reps: as próximas séries ainda não feitas com o mesmo valor acompanham
-          if (i > idx && !s.done) {
+          if (i > idx && !s.done && !s.dropOf && !old.dropOf) {
             const next = { ...s };
             if (patch.weight !== undefined && s.weight === old.weight) next.weight = patch.weight;
             if (patch.reps !== undefined && s.reps === old.reps) next.reps = patch.reps;
@@ -80,10 +90,29 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
     });
   };
 
+  /** Exercícios do mesmo superset (vazio se não estiver em um). */
+  const groupOf = (ex: LiveExercise) =>
+    ex.superset ? workout.exercises.filter((x) => x.superset === ex.superset) : [];
+
+  /**
+   * Quando uma série é marcada, decide se começa o descanso:
+   * - série com reduções (drop set) ainda por fazer: sem descanso, emenda nas reduções;
+   * - superset: só descansa depois do último exercício do grupo.
+   */
+  const restAfter = (ex: LiveExercise, set: LiveSet) => {
+    const parentId = set.dropOf || set.id;
+    const pendingDrops = ex.sets.some((s) => s.dropOf === parentId && s.id !== set.id && !s.done);
+    if (pendingDrops) return;
+    const group = groupOf(ex);
+    if (group.length > 1 && group[group.length - 1].key !== ex.key) return;
+    const label = group.length > 1 && ex.superset ? `superset ${letters[ex.superset]}` : ex.exercise_name;
+    live.startRest(set.warmup ? Math.min(60, ex.rest_seconds) : ex.rest_seconds, label);
+  };
+
   const toggleDone = (ex: LiveExercise, set: LiveSet) => {
     const done = !set.done;
     let pr: LiveSet["pr"] = null;
-    if (done && !set.warmup && !isCardio(ex)) {
+    if (done && !set.warmup && !set.dropOf && !isCardio(ex)) {
       const w = Number(set.weight) || 0;
       const r = Number(set.reps) || 0;
       const pre = ex.prefill;
@@ -94,23 +123,69 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
       else if (pre?.last_date && pre.best_1rm_kg > 0 && epley(w, r) > pre.best_1rm_kg && epley(w, r) > todayBest1rm) pr = "1rm";
     }
     setField(ex, set.id, { done, pr });
-    if (done) live.startRest(set.warmup ? Math.min(60, ex.rest_seconds) : ex.rest_seconds, ex.exercise_name);
+    if (done) restAfter(ex, set);
   };
 
   const addSet = (ex: LiveExercise) =>
     live.updateExercise(ex.key, (e) => {
-      const last = e.sets[e.sets.length - 1];
+      const last = [...e.sets].reverse().find((s) => !s.dropOf);
       return {
         ...e,
-        sets: [
-          ...e.sets,
-          { id: Math.random().toString(36).slice(2, 10), weight: last?.weight ?? "", reps: last?.reps ?? 10, done: false, warmup: false },
-        ],
+        sets: [...e.sets, { id: newId(), weight: last?.weight ?? "", reps: last?.reps ?? 10, done: false, warmup: false }],
       };
     });
 
+  /** Drop set: adiciona uma redução de ~20% na carga logo depois da série (a última feita, ou a última da lista). */
+  const addDrop = (ex: LiveExercise) =>
+    live.updateExercise(ex.key, (e) => {
+      const mains = e.sets.filter((s) => !s.dropOf && !s.warmup);
+      const parent = [...mains].reverse().find((s) => s.done) || mains[mains.length - 1];
+      if (!parent) return e;
+      const family = e.sets.filter((s) => s.id === parent.id || s.dropOf === parent.id);
+      const base = family[family.length - 1];
+      const insertAt = e.sets.indexOf(base) + 1;
+      const drop: LiveSet = {
+        id: newId(),
+        weight: roundLoad((Number(base.weight) || 0) * 0.8, e.equipment),
+        reps: base.reps,
+        done: false,
+        warmup: false,
+        dropOf: parent.id,
+      };
+      return { ...e, sets: [...e.sets.slice(0, insertAt), drop, ...e.sets.slice(insertAt)] };
+    });
+
   const removeSet = (ex: LiveExercise, setId: string) =>
-    live.updateExercise(ex.key, (e) => ({ ...e, sets: e.sets.filter((s) => s.id !== setId) }));
+    live.updateExercise(ex.key, (e) => ({ ...e, sets: e.sets.filter((s) => s.id !== setId && s.dropOf !== setId) }));
+
+  /** Junta o exercício ao próximo em um superset (ou entra no grupo do próximo). */
+  const linkWithNext = (ex: LiveExercise) =>
+    live.update((w) => {
+      const i = w.exercises.findIndex((x) => x.key === ex.key);
+      const next = w.exercises[i + 1];
+      if (!next) return w;
+      const id = ex.superset || next.superset || newId();
+      const oldNext = next.superset;
+      return {
+        ...w,
+        exercises: w.exercises.map((x, k) =>
+          k === i || k === i + 1 || (oldNext && x.superset === oldNext) ? { ...x, superset: id } : x
+        ),
+      };
+    });
+
+  const unlink = (ex: LiveExercise) =>
+    live.update((w) => {
+      const group = ex.superset;
+      let list = w.exercises.map((x) => (x.key === ex.key ? { ...x, superset: null } : x));
+      // Se sobrou só um exercício no grupo, ele deixa de ser superset
+      if (group && list.filter((x) => x.superset === group).length < 2) {
+        list = list.map((x) => (x.superset === group ? { ...x, superset: null } : x));
+      }
+      return { ...w, exercises: list };
+    });
+
+  const letters = supersetLetters(workout.exercises);
 
   return (
     <div className="pb-40">
@@ -144,12 +219,42 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
       </div>
 
       <div className="px-4 space-y-3 mt-2">
-        {workout.exercises.map((ex) => {
+        {workout.exercises.map((ex, exIndex) => {
           const lib = lookup(ex);
           const cardio = isCardio(ex);
           const pre = ex.prefill;
+          const letter = ex.superset ? letters[ex.superset] : undefined;
+          const group = letter ? groupOf(ex) : [];
+          const posInGroup = group.findIndex((x) => x.key === ex.key);
+          const nextEx = workout.exercises[exIndex + 1];
+          const joinedAbove = !!letter && workout.exercises[exIndex - 1]?.superset === ex.superset;
+          const joinedBelow = !!letter && nextEx?.superset === ex.superset;
           return (
-            <div key={ex.key} className="og-card" style={{ padding: 14 }}>
+            <div
+              key={ex.key}
+              className="og-card"
+              style={{
+                padding: 14,
+                ...(letter
+                  ? {
+                      boxShadow: "inset 3px 0 0 var(--acc)",
+                      marginTop: joinedAbove ? 4 : undefined,
+                      borderTopLeftRadius: joinedAbove ? 6 : undefined,
+                      borderTopRightRadius: joinedAbove ? 6 : undefined,
+                      borderBottomLeftRadius: joinedBelow ? 6 : undefined,
+                      borderBottomRightRadius: joinedBelow ? 6 : undefined,
+                    }
+                  : {}),
+              }}
+            >
+              {letter && (
+                <div className="og-cap og-acc og-semibold flex items-center gap-1.5 mb-2 flex-wrap">
+                  <Link2 className="w-3.5 h-3.5" /> Superset {letter} · {posInGroup + 1}/{group.length}
+                  <span className="og-l2" style={{ fontWeight: 400 }}>
+                    {posInGroup < group.length - 1 ? "· sem descanso, vá para o próximo" : "· descanse e volte ao primeiro"}
+                  </span>
+                </div>
+              )}
               <div className="flex items-start gap-3">
                 <ExerciseAnimation
                   images={lib?.image_urls}
@@ -202,9 +307,37 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
                     value={ex.notes || ""}
                     onChange={(e) => live.updateExercise(ex.key, (x) => ({ ...x, notes: e.target.value }))}
                   />
+                  {(nextEx && (!ex.superset || nextEx.superset !== ex.superset)) || letter ? (
+                    <div className="flex gap-2">
+                      {nextEx && (!ex.superset || nextEx.superset !== ex.superset) && (
+                        <button
+                          className="og-btn tint sm flex-1"
+                          onClick={() => {
+                            linkWithNext(ex);
+                            setMenuFor(null);
+                          }}
+                        >
+                          <Link2 className="w-4 h-4" /> Superset com o próximo
+                        </button>
+                      )}
+                      {letter && (
+                        <button
+                          className="og-btn gray sm flex-1"
+                          style={{ background: "var(--surface-3)" }}
+                          onClick={() => {
+                            unlink(ex);
+                            setMenuFor(null);
+                          }}
+                        >
+                          <Unlink className="w-4 h-4" /> Tirar do superset
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
                   <button
                     className="og-btn danger sm block"
                     onClick={() => {
+                      unlink(ex);
                       live.update((w) => ({ ...w, exercises: w.exercises.filter((x) => x.key !== ex.key) }));
                       setMenuFor(null);
                     }}
@@ -236,32 +369,48 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
                   <span />
                 </div>
                 {ex.sets.map((s, i) => {
-                  const workingIndex = ex.sets.slice(0, i + 1).filter((x) => !x.warmup).length;
-                  // "Anterior" compara série de trabalho com série de trabalho (o histórico não guarda aquecimento)
-                  const prev = s.warmup ? undefined : pre?.last_sets?.[workingIndex - 1];
+                  const workingIndex = ex.sets.slice(0, i + 1).filter((x) => !x.warmup && !x.dropOf).length;
+                  // "Anterior" compara série de trabalho com série de trabalho (o histórico não guarda aquecimento nem drops)
+                  const prev = s.warmup || s.dropOf ? undefined : pre?.last_sets?.[workingIndex - 1];
                   return (
                     <div key={s.id} className={`og-set-grid og-set-row px-0.5 ${s.done ? "done" : ""}`}>
-                      <button
-                        type="button"
-                        className={`og-set-num ${s.warmup ? "warm" : ""}`}
-                        title="Tocar alterna aquecimento; segurar remove"
-                        onClick={() => setField(ex, s.id, { warmup: !s.warmup })}
-                        onContextMenu={(e) => {
-                          e.preventDefault();
-                          if (ex.sets.length > 1) removeSet(ex, s.id);
-                        }}
-                      >
-                        {s.warmup ? "A" : workingIndex}
-                      </button>
-                      <button
-                        type="button"
-                        className="og-foot og-l3 text-left truncate og-num"
-                        disabled={!prev || s.done}
-                        onClick={() => prev && setField(ex, s.id, { weight: prev.weight_kg, reps: prev.reps })}
-                        title={prev ? "Usar o que fez da última vez" : undefined}
-                      >
-                        {prev ? (cardio ? `${prev.reps} min` : `${prev.weight_kg}×${prev.reps}`) : "—"}
-                      </button>
+                      {s.dropOf ? (
+                        <button
+                          type="button"
+                          className="og-set-num drop"
+                          title="Redução do drop set (toque para remover)"
+                          aria-label="Remover redução do drop set"
+                          onClick={() => removeSet(ex, s.id)}
+                        >
+                          <ArrowDownRight className="w-3.5 h-3.5" />D
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className={`og-set-num ${s.warmup ? "warm" : ""}`}
+                          title="Tocar alterna aquecimento; segurar remove"
+                          onClick={() => setField(ex, s.id, { warmup: !s.warmup })}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            if (ex.sets.filter((x) => !x.dropOf).length > 1) removeSet(ex, s.id);
+                          }}
+                        >
+                          {s.warmup ? "A" : workingIndex}
+                        </button>
+                      )}
+                      {s.dropOf ? (
+                        <span className="og-cap og-l3">drop set</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="og-foot og-l3 text-left truncate og-num"
+                          disabled={!prev || s.done}
+                          onClick={() => prev && setField(ex, s.id, { weight: prev.weight_kg, reps: prev.reps })}
+                          title={prev ? "Usar o que fez da última vez" : undefined}
+                        >
+                          {prev ? (cardio ? `${prev.reps} min` : `${prev.weight_kg}×${prev.reps}`) : "—"}
+                        </button>
+                      )}
                       {cardio ? (
                         <span className="text-center og-l3">—</span>
                       ) : (
@@ -308,9 +457,16 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
                   );
                 })}
                 <div className="flex items-center justify-between mt-2">
-                  <button className="og-btn plain sm" onClick={() => addSet(ex)}>
-                    <Plus className="w-4 h-4" /> Série
-                  </button>
+                  <div className="flex items-center">
+                    <button className="og-btn plain sm" onClick={() => addSet(ex)}>
+                      <Plus className="w-4 h-4" /> Série
+                    </button>
+                    {!cardio && (
+                      <button className="og-btn plain sm" onClick={() => addDrop(ex)} title="Reduz ~20% da carga e continua sem descanso">
+                        <ArrowDownRight className="w-4 h-4" /> Drop
+                      </button>
+                    )}
+                  </div>
                   {pre?.pr_kg ? (
                     <span className="og-cap og-l2">
                       PR {fmtKg(pre.pr_kg)} · 1RM {fmtKg(pre.best_1rm_kg)}
@@ -351,7 +507,8 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
           </button>
         </div>
         <p className="og-cap og-l3 text-center pt-1">
-          Toque no número da série para marcar como aquecimento (A). Clique com o botão direito ou segure para remover a série.
+          Toque no número da série para marcar aquecimento (A); segure ou use o botão direito para remover. “Drop” acrescenta uma
+          redução de carga na última série feita. No menu ⋯ você junta exercícios em superset: o descanso só começa depois do último.
         </p>
       </div>
 

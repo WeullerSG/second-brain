@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Play, Plus, Settings2, Sparkles, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Link2, Play, Plus, Settings2, Sparkles, Trash2, Unlink, X } from "lucide-react";
 import { api } from "../../api";
 import type { AgentProfile, WorkoutExercise, WorkoutPlan, WorkoutPlanExerciseItem, WorkoutsSummary } from "../../types";
 import { Markdown } from "../Markdown";
@@ -176,6 +176,11 @@ export const PlansView: React.FC<Props> = ({
                         {pe.muscle_group === "Cardio" ? pe.reps : `${pe.sets}×${pe.reps} · ${pe.rest_seconds}s · ${pe.rir || "1-2 RIR"}`}
                       </div>
                     </div>
+                    {pe.superset_group && (
+                      <span className="og-badge acc shrink-0">
+                        <Link2 className="w-3 h-3" /> {pe.superset_group}
+                      </span>
+                    )}
                     {lib && lib.personal_record_kg > 0 && <span className="og-cap og-l2 shrink-0">PR {lib.personal_record_kg} kg</span>}
                   </div>
                 );
@@ -448,6 +453,23 @@ const ManualPlanSheet: React.FC<{ exercises: WorkoutExercise[]; onClose: () => v
 
   const patch = (i: number, p: Partial<WorkoutPlanExerciseItem>) => setItems((prev) => prev.map((it, idx) => (idx === i ? { ...it, ...p } : it)));
 
+  /** Liga/desliga o superset entre o exercício i e o próximo; as letras são refeitas na ordem (A, B, C...). */
+  const toggleLink = (i: number) =>
+    setItems((prev) => {
+      const linked = prev.map((_, k) => k < prev.length - 1 && !!prev[k].superset_group && prev[k].superset_group === prev[k + 1].superset_group);
+      linked[i] = !linked[i];
+      let letter = 0;
+      const out = prev.map((it) => ({ ...it, superset_group: null as string | null }));
+      for (let k = 0; k < out.length; k++) {
+        if (linked[k]) {
+          const g = out[k].superset_group || String.fromCharCode(65 + letter++);
+          out[k].superset_group = g;
+          out[k + 1].superset_group = g;
+        }
+      }
+      return out;
+    });
+
   if (picking) {
     return (
       <AddExerciseSheet
@@ -515,7 +537,8 @@ const ManualPlanSheet: React.FC<{ exercises: WorkoutExercise[]; onClose: () => v
         {items.length > 0 && (
           <div className="og-list" style={{ background: "var(--surface)" }}>
             {items.map((it, i) => (
-              <div key={i} className="og-row" style={{ alignItems: "flex-start" }}>
+              <React.Fragment key={i}>
+              <div className="og-row" style={{ alignItems: "flex-start", boxShadow: it.superset_group ? "inset 3px 0 0 var(--acc)" : undefined }}>
                 <div className="min-w-0 flex-1">
                   <div className="og-subhead truncate flex items-center gap-2">
                     <MuscleDot group={it.muscle_group} /> {it.exercise_name}
@@ -546,6 +569,27 @@ const ManualPlanSheet: React.FC<{ exercises: WorkoutExercise[]; onClose: () => v
                   <X className="w-4 h-4" />
                 </button>
               </div>
+              {i < items.length - 1 && (
+                <div className="flex justify-center" style={{ margin: "-6px 0" }}>
+                  <button
+                    type="button"
+                    className={`og-chip ${it.superset_group && it.superset_group === items[i + 1].superset_group ? "on" : ""}`}
+                    style={{ fontSize: 12, padding: "3px 10px", position: "relative", zIndex: 1 }}
+                    onClick={() => toggleLink(i)}
+                  >
+                    {it.superset_group && it.superset_group === items[i + 1].superset_group ? (
+                      <>
+                        <Link2 className="w-3 h-3" /> Superset {it.superset_group}
+                      </>
+                    ) : (
+                      <>
+                        <Unlink className="w-3 h-3" /> Juntar em superset
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+              </React.Fragment>
             ))}
           </div>
         )}

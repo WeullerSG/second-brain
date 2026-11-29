@@ -50,10 +50,17 @@ def _parse_date(value: str | None) -> date | None:
         return None
 
 
-def working_sets(ex: dict[str, Any]) -> list[dict[str, Any]]:
-    """Séries válidas (sem aquecimento) de um exercício gravado."""
-    sets = [s for s in (ex.get("set_details") or []) if not s.get("is_warmup")]
-    if sets:
+def working_sets(ex: dict[str, Any], include_drops: bool = False) -> list[dict[str, Any]]:
+    """
+    Séries válidas de um exercício gravado: sem aquecimento e, por padrão, sem as
+    reduções de drop set (que fazem parte da série principal).
+    """
+    details = ex.get("set_details") or []
+    sets = [
+        s for s in details
+        if not s.get("is_warmup") and (include_drops or s.get("drop_of") is None)
+    ]
+    if details:
         return sets
     # Registro antigo sem detalhes: usa séries x reps x carga
     lo, _ = parse_rep_range(ex.get("reps"))
@@ -65,14 +72,17 @@ def working_sets(ex: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _exercise_snapshot(ex: dict[str, Any]) -> dict[str, Any]:
     sets = working_sets(ex)
+    # Volume conta também as reduções do drop set
+    volume = sum(
+        float(s.get("weight_kg") or 0.0) * int(s.get("reps") or 0)
+        for s in working_sets(ex, include_drops=True)
+    )
     max_w = 0.0
     best_1rm = 0.0
     best_set = None
-    volume = 0.0
     for s in sets:
         w = float(s.get("weight_kg") or 0.0)
         r = int(s.get("reps") or 0)
-        volume += w * r
         if w > max_w or (w == max_w and best_set and r > best_set[1]):
             max_w = w
             best_set = (w, r)

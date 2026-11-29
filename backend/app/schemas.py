@@ -372,6 +372,8 @@ class WorkoutPlanExerciseItem(BaseModel):
     rest_seconds: int = 90
     rir: str = "1-2 RIR"
     notes: Optional[str] = None
+    # Exercícios com a mesma letra são feitos em superset (alternados, sem descanso entre eles)
+    superset_group: Optional[str] = None
 
 
 class WorkoutPlanCreate(BaseModel):
@@ -413,6 +415,8 @@ class WorkoutSetDetail(BaseModel):
     weight_kg: float = 0.0
     rir: Optional[int] = None
     is_warmup: bool = False
+    # Drop set: número da série principal da qual esta redução faz parte
+    drop_of: Optional[int] = None
 
 
 class WorkoutSessionExerciseItem(BaseModel):
@@ -427,6 +431,7 @@ class WorkoutSessionExerciseItem(BaseModel):
     set_details: list[WorkoutSetDetail] = Field(default_factory=list)
     volume_kg: Optional[float] = None
     notes: Optional[str] = None
+    superset_group: Optional[str] = None
 
 
 class WorkoutSessionCreate(BaseModel):

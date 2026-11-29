@@ -445,6 +445,11 @@ button.og-row:active {
 .og-set-num.warm {
   color: var(--orange);
 }
+.og-set-num.drop {
+  color: var(--purple);
+  gap: 1px;
+  font-size: 0.75rem;
+}
 .og-set-input {
   width: 100%;
   height: 34px;

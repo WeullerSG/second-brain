@@ -583,7 +583,8 @@ def _compute_session_metrics(exercises_raw: list[dict[str, Any]]) -> tuple[int, 
         ex_max_w = base_weight
 
         if set_details_in and isinstance(set_details_in, list):
-            sets_count = len(set_details_in)
+            # Reduções de drop set fazem parte da série principal: não contam como série a mais
+            sets_count = sum(1 for sd in set_details_in if sd.get("drop_of") is None) or len(set_details_in)
             for idx, sd in enumerate(set_details_in, start=1):
                 s_reps = max(1, int(sd.get("reps") or reps_int))
                 s_w = float(sd.get("weight_kg") if sd.get("weight_kg") is not None else base_weight)
@@ -597,6 +598,7 @@ def _compute_session_metrics(exercises_raw: list[dict[str, Any]]) -> tuple[int, 
                         "weight_kg": round(s_w, 2),
                         "rir": sd.get("rir"),
                         "is_warmup": bool(sd.get("is_warmup", False)),
+                        "drop_of": sd.get("drop_of"),
                     }
                 )
         else:
@@ -633,6 +635,7 @@ def _compute_session_metrics(exercises_raw: list[dict[str, Any]]) -> tuple[int, 
                 "set_details": set_details_out,
                 "volume_kg": round(ex_volume, 2),
                 "notes": ex.get("notes"),
+                "superset_group": ex.get("superset_group"),
             }
         )
 

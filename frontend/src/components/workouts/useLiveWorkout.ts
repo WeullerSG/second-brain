@@ -18,6 +18,8 @@ export interface LiveSet {
   rir?: number | null;
   /** Recorde batido nesta série (calculado ao marcar como feita). */
   pr?: "carga" | "1rm" | null;
+  /** Drop set: id da série principal desta redução de carga. */
+  dropOf?: string | null;
 }
 
 export interface LiveExercise {
@@ -32,6 +34,8 @@ export interface LiveExercise {
   hint?: string;
   notes?: string;
   prefill?: PrefillResult;
+  /** Exercícios com o mesmo id de superset são feitos alternados, sem descanso entre eles. */
+  superset?: string | null;
 }
 
 export interface LiveWorkoutState {
@@ -60,6 +64,7 @@ export interface LiveSeed {
   weight_kg?: number;
   rest_seconds?: number;
   hint?: string;
+  superset?: string | null;
 }
 
 const STORE_KEY = "sb_live_workout_v1";
@@ -103,6 +108,7 @@ export function seedsFromPlan(plan: WorkoutPlan): LiveSeed[] {
     weight_kg: pe.target_weight_kg || 0,
     rest_seconds: pe.rest_seconds || 90,
     hint: pe.notes || undefined,
+    superset: pe.superset_group || null,
   }));
 }
 
@@ -126,9 +132,10 @@ export function seedsFromSession(sess: WorkoutSession): LiveSeed[] {
     muscle_group: ex.muscle_group,
     equipment: ex.equipment,
     // Repete só as séries de trabalho (o aquecimento é marcado na hora, se quiser)
-    sets: ex.muscle_group === "Cardio" ? 1 : ex.set_details?.filter((s) => !s.is_warmup).length || ex.sets_count || 3,
+    sets: ex.muscle_group === "Cardio" ? 1 : ex.set_details?.filter((s) => !s.is_warmup && s.drop_of == null).length || ex.sets_count || 3,
     reps: ex.reps || "10",
     weight_kg: ex.weight_kg || 0,
+    superset: ex.superset_group || null,
   }));
 }
 
@@ -148,6 +155,7 @@ function buildExercise(seed: LiveSeed, pre?: PrefillResult): LiveExercise {
     rest_seconds: seed.rest_seconds || (cardio ? 0 : 90),
     hint: seed.hint,
     prefill: pre,
+    superset: seed.superset || null,
     sets: Array.from({ length: n }, () => ({
       id: uid(),
       weight: cardio ? "" : weight,
@@ -257,32 +265,63 @@ export function useLiveWorkout() {
 
 export type LiveWorkoutApi = ReturnType<typeof useLiveWorkout>;
 
+/** Séries principais (sem as reduções de drop set). */
+export const mainSets = (ex: LiveExercise) => ex.sets.filter((s) => !s.dropOf);
+
+/** Arredonda a carga para o passo do equipamento (halteres sobem de 1 em 1 kg, o resto de 2,5). */
+export function roundLoad(weight: number, equipment: string): number {
+  const step = /halter|kettlebell/i.test(equipment) ? 1 : 2.5;
+  return Math.max(0, Math.round(weight / step) * step);
+}
+
+/** Letra de cada superset na ordem em que aparece no treino (A, B, C...). */
+export function supersetLetters(exercises: Array<{ superset?: string | null }>): Record<string, string> {
+  const counts: Record<string, number> = {};
+  for (const ex of exercises) if (ex.superset) counts[ex.superset] = (counts[ex.superset] || 0) + 1;
+  const out: Record<string, string> = {};
+  for (const ex of exercises) {
+    if (ex.superset && counts[ex.superset] > 1 && !out[ex.superset]) {
+      out[ex.superset] = String.fromCharCode(65 + Object.keys(out).length);
+    }
+  }
+  return out;
+}
+
 /** Converte o treino ao vivo no formato do diário (só séries marcadas como feitas). */
 export function toSessionExercises(w: LiveWorkoutState): WorkoutSessionExerciseItem[] {
-  const out: WorkoutSessionExerciseItem[] = [];
+  const out: Array<WorkoutSessionExerciseItem & { _group?: string | null }> = [];
   for (const ex of w.exercises) {
-    const done = ex.sets.filter((s) => s.done && Number(s.reps) > 0);
-    if (done.length === 0) continue;
-    const working = done.filter((s) => !s.warmup);
-    const ref = working.length ? working : done;
+    // Redução de drop set só entra se a série principal foi feita
+    const doneMainIds = new Set(ex.sets.filter((s) => s.done && !s.dropOf).map((s) => s.id));
+    const done = ex.sets.filter((s) => s.done && Number(s.reps) > 0 && (!s.dropOf || doneMainIds.has(s.dropOf)));
+    const mains = done.filter((s) => !s.dropOf);
+    if (mains.length === 0) continue;
+    const working = mains.filter((s) => !s.warmup);
+    const ref = working.length ? working : mains;
     const top = Math.max(...ref.map((s) => Number(s.weight) || 0));
+    const numberOf: Record<string, number> = {};
+    mains.forEach((s, i) => (numberOf[s.id] = i + 1));
     out.push({
       exercise_id: ex.exercise_id,
       exercise_name: ex.exercise_name,
       muscle_group: ex.muscle_group,
       equipment: ex.equipment,
-      sets_count: done.length,
+      sets_count: mains.length,
       reps: isCardio(ex) ? `${Number(ref[0].reps)} min` : String(Number(ref[0].reps)),
       weight_kg: top,
       set_details: done.map((s, i) => ({
-        set_number: i + 1,
+        set_number: s.dropOf ? numberOf[s.dropOf] : numberOf[s.id],
         reps: Number(s.reps),
         weight_kg: Number(s.weight) || 0,
         rir: s.rir ?? null,
         is_warmup: s.warmup,
+        drop_of: s.dropOf ? numberOf[s.dropOf] : null,
       })),
       notes: ex.notes || undefined,
+      _group: ex.superset,
     });
   }
-  return out;
+  // Superset só vale se pelo menos dois exercícios do grupo foram feitos
+  const letters = supersetLetters(out.map((e) => ({ superset: e._group })));
+  return out.map(({ _group, ...e }) => ({ ...e, superset_group: _group ? letters[_group] || null : null }));
 }

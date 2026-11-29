@@ -419,6 +419,8 @@ export interface WorkoutPlanExerciseItem {
   rest_seconds: number;
   rir: string;
   notes?: string | null;
+  /** Exercícios com a mesma letra formam um superset. */
+  superset_group?: string | null;
 }
 
 export interface WorkoutPlan {
@@ -443,6 +445,8 @@ export interface WorkoutSetDetail {
   weight_kg: number;
   rir?: number | null;
   is_warmup?: boolean;
+  /** Drop set: número da série principal desta redução. */
+  drop_of?: number | null;
 }
 
 export interface WorkoutSessionExerciseItem {
@@ -457,6 +461,7 @@ export interface WorkoutSessionExerciseItem {
   set_details?: WorkoutSetDetail[];
   volume_kg?: number;
   notes?: string | null;
+  superset_group?: string | null;
 }
 
 export interface TodayWorkoutSuggestion {
