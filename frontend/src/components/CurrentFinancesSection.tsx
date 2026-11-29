@@ -18,6 +18,7 @@ import {
 import { api } from "../api";
 import type { FinanceRecord, FinanceSummary, InstallmentContractItem } from "../types";
 import { FinanceRecordEditor, RECORD_CATEGORIES } from "./FinanceRecordEditor";
+import { PluggyConnectButton } from "./PluggyConnectButton";
 
 interface CurrentFinancesSectionProps {
   finance: FinanceSummary;
@@ -301,6 +302,8 @@ export const CurrentFinancesSection: React.FC<CurrentFinancesSectionProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
+          <PluggyConnectButton darkMode={darkMode} onSynced={onRefresh} onMessage={setFeedbackBanner} />
+
           <button
             onClick={() => setShowInstallmentModal(!showInstallmentModal)}
             className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg bg-[#3454d1]/10 hover:bg-[#3454d1] text-[#3454d1] hover:text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"

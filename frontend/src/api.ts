@@ -222,6 +222,27 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  // Pluggy (Open Finance)
+  getPluggyStatus: () =>
+    request<{ configured: boolean; include_sandbox: boolean; item_ids: string[]; last_sync: string | null }>(
+      "/finances/pluggy/status"
+    ),
+  createPluggyConnectToken: (itemId?: string) =>
+    request<{ accessToken: string }>("/finances/pluggy/connect-token", {
+      method: "POST",
+      body: JSON.stringify({ item_id: itemId ?? null }),
+    }),
+  registerPluggyItem: (itemId: string) =>
+    request<{ status: string; sync_result?: PluggySyncResult; sync_error?: string }>("/finances/pluggy/items", {
+      method: "POST",
+      body: JSON.stringify({ item_id: itemId }),
+    }),
+  forgetPluggyItem: (itemId: string) =>
+    request<{ status: string }>(`/finances/pluggy/items/${encodeURIComponent(itemId)}`, { method: "DELETE" }),
+  syncPluggy: () =>
+    request<{ status: string; sync_result: PluggySyncResult; summary: FinanceSummary }>("/finances/pluggy/sync", {
+      method: "POST",
+    }),
   getStatementHistory: () =>
     request<StatementHistoryResponse>("/finances/statement-history"),
   extractExpensesFromMemory: (autoImport = true) =>
@@ -564,3 +585,23 @@ export const api = {
       body: JSON.stringify(data),
     }),
 };
+
+export interface PluggySyncResult {
+  synced: boolean;
+  reason?: string;
+  date_from?: string;
+  created?: number;
+  linked?: number;
+  skipped?: number;
+  bills?: number;
+  accounts?: number;
+  bills_marked_paid?: number;
+  items?: Array<{
+    item_id: string;
+    connector?: string | null;
+    status?: string;
+    execution_status?: string;
+    last_updated_at?: string | null;
+    error?: string;
+  }>;
+}

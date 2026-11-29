@@ -18,6 +18,15 @@ class Settings:
     DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{(BASE_DIR / 'data' / 'second_brain.db').as_posix()}")
     UPLOAD_DIR: Path = Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "data" / "uploads")))
 
+    # Pluggy (Open Finance): credenciais do app em dashboard.pluggy.ai
+    PLUGGY_CLIENT_ID: str = os.getenv("PLUGGY_CLIENT_ID", "")
+    PLUGGY_CLIENT_SECRET: str = os.getenv("PLUGGY_CLIENT_SECRET", "")
+    # Opcional: itemIds já conectados (separados por vírgula), além dos salvos pelo app
+    PLUGGY_ITEM_IDS: str = os.getenv("PLUGGY_ITEM_IDS", "")
+    # Opcional: URL pública https para receber webhooks (não funciona com localhost)
+    PLUGGY_WEBHOOK_URL: str = os.getenv("PLUGGY_WEBHOOK_URL", "")
+    PLUGGY_INCLUDE_SANDBOX: bool = os.getenv("PLUGGY_INCLUDE_SANDBOX", "false").lower() == "true"
+
     CORS_ORIGINS: list[str] = [
         origin.strip()
         for origin in os.getenv(
