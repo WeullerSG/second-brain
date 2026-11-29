@@ -14,7 +14,7 @@ from app.models import (
     MemoryFact,
     ScheduleNotification,
 )
-from app.routers import academic, agents, app_settings, auth as auth_router, chat, documents, finances, memories, notifications, pluggy, telemetry, workouts
+from app.routers import academic, agents, app_settings, auth as auth_router, chat, documents, finances, memories, notifications, pluggy, telemetry, workout_progress, workouts
 
 
 # Dados de exemplo antigos (versões anteriores populavam o banco com eles sempre que
@@ -140,6 +140,7 @@ app.include_router(auth_router.router)
 app.include_router(chat.router)
 app.include_router(agents.router)
 app.include_router(workouts.router)
+app.include_router(workout_progress.router)
 app.include_router(memories.router)
 app.include_router(pluggy.router)
 app.include_router(finances.router)

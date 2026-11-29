@@ -310,6 +310,28 @@ class WorkoutSession(Base):
     created_at = Column(DateTime, default=utcnow)
 
 
+class BodyMetric(Base):
+    """
+    Check-in corporal (no máximo um por dia): peso, % de gordura e medidas em cm.
+    """
+    __tablename__ = "body_metrics"
+
+    id = Column(Integer, primary_key=True, index=True)
+    measured_on = Column(String(32), unique=True, index=True, nullable=False)  # YYYY-MM-DD
+    weight_kg = Column(Float, nullable=True)
+    body_fat_pct = Column(Float, nullable=True)
+    neck_cm = Column(Float, nullable=True)
+    chest_cm = Column(Float, nullable=True)
+    waist_cm = Column(Float, nullable=True)
+    hips_cm = Column(Float, nullable=True)
+    arm_cm = Column(Float, nullable=True)
+    thigh_cm = Column(Float, nullable=True)
+    calf_cm = Column(Float, nullable=True)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=utcnow)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
+
+
 class AppSetting(Base):
     """Configurações simples do app guardadas como chave/valor (ex: modelo do agente)."""
     __tablename__ = "app_settings"

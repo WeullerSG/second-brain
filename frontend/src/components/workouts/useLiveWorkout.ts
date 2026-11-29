@@ -1,0 +1,288 @@
+import { useCallback, useEffect, useState } from "react";
+import { api } from "../../api";
+import type {
+  PrefillResult,
+  TodayWorkoutSuggestion,
+  WorkoutPlan,
+  WorkoutSession,
+  WorkoutSessionExerciseItem,
+} from "../../types";
+import { localIso } from "./shared";
+
+export interface LiveSet {
+  id: string;
+  weight: number | "";
+  reps: number | "";
+  done: boolean;
+  warmup: boolean;
+  rir?: number | null;
+  /** Recorde batido nesta série (calculado ao marcar como feita). */
+  pr?: "carga" | "1rm" | null;
+}
+
+export interface LiveExercise {
+  key: string;
+  exercise_id?: number | null;
+  exercise_name: string;
+  muscle_group: string;
+  equipment: string;
+  target_reps: string;
+  rest_seconds: number;
+  sets: LiveSet[];
+  hint?: string;
+  notes?: string;
+  prefill?: PrefillResult;
+}
+
+export interface LiveWorkoutState {
+  title: string;
+  plan_id: number | null;
+  started_at: number;
+  session_date: string;
+  exercises: LiveExercise[];
+  notes: string;
+}
+
+export interface RestTimer {
+  endsAt: number;
+  total: number;
+  exercise: string;
+}
+
+/** Exercício a partir de qualquer origem (ficha, sugestão, histórico ou biblioteca). */
+export interface LiveSeed {
+  exercise_id?: number | null;
+  exercise_name: string;
+  muscle_group: string;
+  equipment: string;
+  sets: number;
+  reps: string;
+  weight_kg?: number;
+  rest_seconds?: number;
+  hint?: string;
+}
+
+const STORE_KEY = "sb_live_workout_v1";
+const REST_KEY = "sb_rest_timer_v1";
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+function load<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function save(key: string, value: unknown) {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // armazenamento cheio ou bloqueado: o treino fica só na memória
+  }
+}
+
+const firstInt = (reps: string, fallback = 10) => {
+  const m = String(reps || "").match(/\d+/);
+  return m ? Number(m[0]) : fallback;
+};
+
+export const isCardio = (ex: { muscle_group: string }) => ex.muscle_group === "Cardio";
+
+export function seedsFromPlan(plan: WorkoutPlan): LiveSeed[] {
+  return (plan.exercises || []).map((pe) => ({
+    exercise_id: pe.exercise_id,
+    exercise_name: pe.exercise_name,
+    muscle_group: pe.muscle_group,
+    equipment: pe.equipment,
+    sets: pe.muscle_group === "Cardio" ? 1 : pe.sets || 3,
+    reps: pe.reps || "10",
+    weight_kg: pe.target_weight_kg || 0,
+    rest_seconds: pe.rest_seconds || 90,
+    hint: pe.notes || undefined,
+  }));
+}
+
+export function seedsFromSuggestion(sug: TodayWorkoutSuggestion): LiveSeed[] {
+  return sug.exercises.map((ex) => ({
+    exercise_id: ex.exercise_id,
+    exercise_name: ex.exercise_name,
+    muscle_group: ex.muscle_group,
+    equipment: ex.equipment,
+    sets: ex.muscle_group === "Cardio" ? 1 : ex.sets_count || 3,
+    reps: ex.reps || "10",
+    weight_kg: ex.weight_kg || 0,
+    hint: ex.notes || undefined,
+  }));
+}
+
+export function seedsFromSession(sess: WorkoutSession): LiveSeed[] {
+  return (sess.exercises_performed || []).map((ex) => ({
+    exercise_id: ex.exercise_id,
+    exercise_name: ex.exercise_name,
+    muscle_group: ex.muscle_group,
+    equipment: ex.equipment,
+    // Repete só as séries de trabalho (o aquecimento é marcado na hora, se quiser)
+    sets: ex.muscle_group === "Cardio" ? 1 : ex.set_details?.filter((s) => !s.is_warmup).length || ex.sets_count || 3,
+    reps: ex.reps || "10",
+    weight_kg: ex.weight_kg || 0,
+  }));
+}
+
+function buildExercise(seed: LiveSeed, pre?: PrefillResult): LiveExercise {
+  const cardio = isCardio(seed);
+  const hasHistory = !!pre?.last_date;
+  const weight = cardio ? 0 : hasHistory ? pre!.suggested_weight_kg : seed.weight_kg || 0;
+  const reps = cardio ? firstInt(seed.reps, 15) : hasHistory ? pre!.suggested_reps : firstInt(seed.reps);
+  const n = Math.max(1, seed.sets);
+  return {
+    key: uid(),
+    exercise_id: seed.exercise_id,
+    exercise_name: seed.exercise_name,
+    muscle_group: seed.muscle_group,
+    equipment: seed.equipment,
+    target_reps: seed.reps,
+    rest_seconds: seed.rest_seconds || (cardio ? 0 : 90),
+    hint: seed.hint,
+    prefill: pre,
+    sets: Array.from({ length: n }, () => ({
+      id: uid(),
+      weight: cardio ? "" : weight,
+      reps,
+      done: false,
+      warmup: false,
+    })),
+  };
+}
+
+async function prefillFor(seeds: LiveSeed[]): Promise<Array<PrefillResult | undefined>> {
+  try {
+    const res = await api.prefillWorkout(
+      seeds.map((s) => ({
+        exercise_id: s.exercise_id,
+        exercise_name: s.exercise_name,
+        equipment: s.equipment,
+        reps: s.reps,
+        sets: s.sets,
+      }))
+    );
+    return seeds.map((_, i) => res[i]);
+  } catch {
+    // sem conexão: começa com as cargas da ficha
+    return seeds.map(() => undefined);
+  }
+}
+
+export function useLiveWorkout() {
+  const [workout, setWorkout] = useState<LiveWorkoutState | null>(() => load<LiveWorkoutState>(STORE_KEY));
+  const [rest, setRest] = useState<RestTimer | null>(() => {
+    const r = load<RestTimer>(REST_KEY);
+    return r && r.endsAt > Date.now() ? r : null;
+  });
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => save(STORE_KEY, workout), [workout]);
+  useEffect(() => save(REST_KEY, rest), [rest]);
+
+  // Relógio do treino e do descanso
+  useEffect(() => {
+    if (!workout && !rest) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [workout, rest]);
+
+  // Descanso acabou: vibra (no celular) e some
+  useEffect(() => {
+    if (rest && now >= rest.endsAt) {
+      try {
+        navigator.vibrate?.([180, 80, 180]);
+      } catch {
+        // sem suporte a vibração
+      }
+      setRest(null);
+    }
+  }, [now, rest]);
+
+  const start = useCallback(
+    async (opts: { title: string; plan_id?: number | null; seeds: LiveSeed[]; session_date?: string }) => {
+      const pre = await prefillFor(opts.seeds);
+      setRest(null);
+      setWorkout({
+        title: opts.title,
+        plan_id: opts.plan_id ?? null,
+        started_at: Date.now(),
+        session_date: opts.session_date || localIso(),
+        notes: "",
+        exercises: opts.seeds.map((s, i) => buildExercise(s, pre[i])),
+      });
+    },
+    []
+  );
+
+  const addExercises = useCallback(async (seeds: LiveSeed[]) => {
+    const pre = await prefillFor(seeds);
+    setWorkout((w) => (w ? { ...w, exercises: [...w.exercises, ...seeds.map((s, i) => buildExercise(s, pre[i]))] } : w));
+  }, []);
+
+  const update = useCallback((fn: (w: LiveWorkoutState) => LiveWorkoutState) => {
+    setWorkout((w) => (w ? fn(w) : w));
+  }, []);
+
+  const updateExercise = useCallback(
+    (key: string, fn: (ex: LiveExercise) => LiveExercise) =>
+      update((w) => ({ ...w, exercises: w.exercises.map((ex) => (ex.key === key ? fn(ex) : ex)) })),
+    [update]
+  );
+
+  const startRest = useCallback((seconds: number, exercise: string) => {
+    if (seconds <= 0) return;
+    setRest({ endsAt: Date.now() + seconds * 1000, total: seconds, exercise });
+    setNow(Date.now());
+  }, []);
+
+  const adjustRest = useCallback((delta: number) => {
+    setRest((r) => (r ? { ...r, endsAt: Math.max(Date.now() + 1000, r.endsAt + delta * 1000), total: Math.max(5, r.total + delta) } : r));
+  }, []);
+
+  const discard = useCallback(() => {
+    setWorkout(null);
+    setRest(null);
+  }, []);
+
+  return { workout, rest, now, start, addExercises, update, updateExercise, startRest, adjustRest, setRest, discard };
+}
+
+export type LiveWorkoutApi = ReturnType<typeof useLiveWorkout>;
+
+/** Converte o treino ao vivo no formato do diário (só séries marcadas como feitas). */
+export function toSessionExercises(w: LiveWorkoutState): WorkoutSessionExerciseItem[] {
+  const out: WorkoutSessionExerciseItem[] = [];
+  for (const ex of w.exercises) {
+    const done = ex.sets.filter((s) => s.done && Number(s.reps) > 0);
+    if (done.length === 0) continue;
+    const working = done.filter((s) => !s.warmup);
+    const ref = working.length ? working : done;
+    const top = Math.max(...ref.map((s) => Number(s.weight) || 0));
+    out.push({
+      exercise_id: ex.exercise_id,
+      exercise_name: ex.exercise_name,
+      muscle_group: ex.muscle_group,
+      equipment: ex.equipment,
+      sets_count: done.length,
+      reps: isCardio(ex) ? `${Number(ref[0].reps)} min` : String(Number(ref[0].reps)),
+      weight_kg: top,
+      set_details: done.map((s, i) => ({
+        set_number: i + 1,
+        reps: Number(s.reps),
+        weight_kg: Number(s.weight) || 0,
+        rir: s.rir ?? null,
+        is_warmup: s.warmup,
+      })),
+      notes: ex.notes || undefined,
+    });
+  }
+  return out;
+}

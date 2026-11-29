@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import AgentProfile, WorkoutExercise, WorkoutPlan, WorkoutSession, utcnow
+from app.services.workout_progress import detect_new_prs
 from app.schemas import (
     AIWorkoutGenerateRequest,
     WorkoutExerciseCreate,
@@ -900,6 +901,13 @@ def list_workout_sessions(db: Session = Depends(get_db)):
 def create_workout_session(payload: WorkoutSessionCreate, db: Session = Depends(get_db)):
     raw_ex = [e.model_dump() for e in payload.exercises_performed]
     ex_count, tot_sets, tot_reps, tot_vol, max_w, norm_ex = _compute_session_metrics(raw_ex)
+    # Recordes: compara com os treinos anteriores a esta data
+    previous = (
+        db.query(WorkoutSession)
+        .filter(WorkoutSession.session_date <= payload.session_date)
+        .all()
+    )
+    new_prs = detect_new_prs(previous, norm_ex)
 
     inferred_muscles = payload.muscle_groups
     if not inferred_muscles and norm_ex:
@@ -928,6 +936,7 @@ def create_workout_session(payload: WorkoutSessionCreate, db: Session = Depends(
     db.add(sess)
     db.commit()
     db.refresh(sess)
+    sess.new_prs = new_prs
     return sess
 
 
