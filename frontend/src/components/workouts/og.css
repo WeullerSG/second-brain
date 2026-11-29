@@ -1,0 +1,611 @@
+/*
+ * Visual da área de Treinos, no estilo iOS do openGym:
+ * superfícies neutras, cor só no destaque (lima) e em status, separadores finos,
+ * tipografia do sistema e movimentos curtos. Tudo fica sob .og para não afetar o resto do app.
+ */
+.og {
+  --bg: #000000;
+  --bg-el: #0e0e10;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --surface-3: #3a3a3c;
+  --label: #ffffff;
+  --label-2: rgba(235, 235, 245, 0.6);
+  --label-3: rgba(235, 235, 245, 0.32);
+  --label-4: rgba(235, 235, 245, 0.18);
+  --sep: rgba(84, 84, 88, 0.6);
+  --blue: #0a84ff;
+  --green: #30d158;
+  --red: #ff453a;
+  --orange: #ff9f0a;
+  --yellow: #ffd60a;
+  --teal: #40c8e0;
+  --indigo: #5e5ce6;
+  --pink: #ff375f;
+  --purple: #bf5af2;
+  --acc: #a3e635;
+  --on-acc: #0c0e12;
+  --acc-ink: #a3e635;
+  --acc-soft: color-mix(in srgb, var(--acc) 16%, transparent);
+  --acc-line: color-mix(in srgb, var(--acc) 38%, transparent);
+  --r-sm: 8px;
+  --r: 12px;
+  --r-lg: 16px;
+  --r-card: 14px;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --fast: 140ms;
+  --med: 220ms;
+
+  background: var(--bg);
+  color: var(--label);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+.og[data-theme="light"] {
+  --bg: #f2f2f7;
+  --bg-el: #f7f7fa;
+  --surface: #ffffff;
+  --surface-2: #ececef;
+  --surface-3: #e3e3e8;
+  --label: #000000;
+  --label-2: rgba(60, 60, 67, 0.75);
+  --label-3: rgba(60, 60, 67, 0.45);
+  --label-4: rgba(60, 60, 67, 0.2);
+  --sep: rgba(60, 60, 67, 0.22);
+  --blue: #007aff;
+  --green: #34c759;
+  --red: #ff3b30;
+  --orange: #ff9500;
+  --yellow: #ffcc00;
+  --teal: #30b0c7;
+  --indigo: #5856d6;
+  --pink: #ff2d55;
+  --purple: #af52de;
+  --acc: #84cc16;
+  --acc-ink: #4a7a0e;
+}
+
+/* ---------- Tipografia ---------- */
+.og-large {
+  font-size: 2.125rem;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+  line-height: 1.1;
+}
+.og-title2 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.og-title3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+.og-body {
+  font-size: 1.0625rem;
+}
+.og-callout {
+  font-size: 1rem;
+}
+.og-subhead {
+  font-size: 0.9375rem;
+}
+.og-foot {
+  font-size: 0.8125rem;
+}
+.og-cap {
+  font-size: 0.75rem;
+}
+.og-sec {
+  font-size: 0.8125rem;
+  color: var(--label-2);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  font-weight: 400;
+  margin: 22px 16px 7px;
+}
+.og-l2 {
+  color: var(--label-2);
+}
+.og-l3 {
+  color: var(--label-3);
+}
+.og-acc {
+  color: var(--acc-ink);
+}
+.og-green {
+  color: var(--green);
+}
+.og-red {
+  color: var(--red);
+}
+.og-orange {
+  color: var(--orange);
+}
+.og-blue {
+  color: var(--blue);
+}
+.og-semibold {
+  font-weight: 600;
+}
+.og-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Superfícies ---------- */
+.og-card {
+  background: var(--surface);
+  border-radius: var(--r-card);
+  padding: 16px;
+}
+.og-card-press {
+  transition: transform var(--fast) var(--ease);
+  cursor: pointer;
+}
+.og-card-press:active {
+  transform: scale(0.985);
+}
+
+.og-list {
+  background: var(--surface);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+.og-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  min-height: 44px;
+  width: 100%;
+  text-align: left;
+}
+.og-row + .og-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 16px;
+  height: 0.5px;
+  background: var(--sep);
+}
+.og-row.has-thumb + .og-row::before,
+.og-row + .og-row.has-thumb::before {
+  left: 72px;
+}
+button.og-row {
+  transition: background var(--fast) var(--ease);
+}
+button.og-row:active {
+  background: var(--surface-2);
+}
+.og-hair {
+  height: 0.5px;
+  background: var(--sep);
+  border: 0;
+}
+
+.og-glass {
+  background: color-mix(in srgb, var(--bg-el) 86%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+}
+
+/* ---------- Controles ---------- */
+.og-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--r);
+  font-size: 1rem;
+  font-weight: 600;
+  background: var(--acc);
+  color: var(--on-acc);
+  transition: transform var(--fast) var(--ease), opacity var(--fast);
+  white-space: nowrap;
+}
+.og-btn:active {
+  transform: scale(0.97);
+}
+.og-btn:disabled {
+  opacity: 0.4;
+  transform: none;
+}
+.og-btn.sm {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.875rem;
+  border-radius: 10px;
+}
+.og-btn.tint {
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+}
+.og-btn.gray {
+  background: var(--surface-2);
+  color: var(--label);
+}
+.og-btn.danger {
+  background: color-mix(in srgb, var(--red) 16%, transparent);
+  color: var(--red);
+}
+.og-btn.plain {
+  background: transparent;
+  color: var(--acc-ink);
+  padding: 0 6px;
+}
+.og-btn.glow {
+  box-shadow: 0 6px 18px -4px color-mix(in srgb, var(--acc) 55%, transparent);
+}
+.og-btn.block {
+  width: 100%;
+}
+
+.og-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--label-2);
+  transition: transform var(--fast) var(--ease);
+  flex-shrink: 0;
+}
+.og-icon-btn:active {
+  transform: scale(0.92);
+}
+
+.og-input,
+.og-select,
+.og-textarea {
+  width: 100%;
+  background: var(--surface-2);
+  color: var(--label);
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 1rem;
+  outline: none;
+  transition: box-shadow var(--fast);
+}
+.og-input::placeholder,
+.og-textarea::placeholder {
+  color: var(--label-3);
+}
+.og-input:focus,
+.og-select:focus,
+.og-textarea:focus {
+  box-shadow: 0 0 0 2px var(--acc-line);
+}
+.og-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--label-2);
+  margin: 0 0 5px 2px;
+}
+
+.og-seg {
+  display: flex;
+  background: var(--surface-2);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+.og-seg > button {
+  flex: 1;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--label);
+  white-space: nowrap;
+  transition: background var(--fast) var(--ease);
+}
+.og-seg > button.on {
+  background: var(--surface-3);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.1);
+  font-weight: 600;
+}
+.og[data-theme="light"] .og-seg > button.on {
+  background: #fff;
+}
+
+.og-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--label);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  transition: transform var(--fast) var(--ease), background var(--fast);
+}
+.og-chip:active {
+  transform: scale(0.95);
+}
+.og-chip.on {
+  background: var(--acc);
+  color: var(--on-acc);
+  font-weight: 600;
+}
+.og-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--label-2);
+}
+.og-badge.acc {
+  background: var(--acc-soft);
+  color: var(--acc-ink);
+}
+.og-badge.gold {
+  background: color-mix(in srgb, var(--orange) 18%, transparent);
+  color: var(--orange);
+}
+.og-badge.green {
+  background: color-mix(in srgb, var(--green) 18%, transparent);
+  color: var(--green);
+}
+.og-badge.red {
+  background: color-mix(in srgb, var(--red) 18%, transparent);
+  color: var(--red);
+}
+
+/* Abas da área de Treinos */
+.og-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 8px 16px;
+  border-bottom: 0.5px solid var(--sep);
+}
+.og-tabs::-webkit-scrollbar {
+  display: none;
+}
+.og-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--label-2);
+  white-space: nowrap;
+  transition: background var(--fast), color var(--fast);
+}
+.og-tab.on {
+  background: var(--surface-2);
+  color: var(--label);
+  font-weight: 600;
+}
+.og-tab .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--acc);
+  box-shadow: 0 0 0 3px var(--acc-soft);
+}
+
+/* ---------- Treino ao vivo ---------- */
+.og-set-grid {
+  display: grid;
+  grid-template-columns: 34px minmax(54px, 1fr) minmax(64px, 1.1fr) minmax(54px, 0.9fr) 40px;
+  align-items: center;
+  gap: 8px;
+}
+.og-set-head {
+  font-size: 0.6875rem;
+  color: var(--label-3);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.og-set-row {
+  padding: 5px 0;
+  border-radius: 10px;
+  transition: background var(--med) var(--ease);
+}
+.og-set-row.done {
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+}
+.og-set-num {
+  height: 30px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.og-set-num.warm {
+  color: var(--orange);
+}
+.og-set-num.drop {
+  color: var(--purple);
+  gap: 1px;
+  font-size: 0.75rem;
+}
+.og-set-input {
+  width: 100%;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--label);
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 600;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+.og-set-input:focus {
+  box-shadow: 0 0 0 2px var(--acc-line);
+}
+.og-set-row.done .og-set-input,
+.og-set-row.done .og-set-num {
+  background: transparent;
+}
+.og-check {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  color: var(--label-3);
+  transition: transform var(--fast) var(--ease), background var(--fast);
+}
+.og-check:active {
+  transform: scale(0.9);
+}
+.og-check.on {
+  background: var(--green);
+  color: #fff;
+}
+
+.og-float {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 40;
+  width: min(560px, calc(100vw - 24px));
+  border-radius: 18px;
+  border: 0.5px solid var(--sep);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+@media (min-width: 768px) {
+  .og-float {
+    bottom: 20px;
+    left: calc(50% + 135px);
+  }
+}
+
+.og-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.og-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+  border-radius: 999px;
+  transition: width 1s linear;
+}
+
+/* ---------- Folha inferior (modal) ---------- */
+.og-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: og-fade var(--med) var(--ease);
+}
+@media (min-width: 768px) {
+  .og-overlay {
+    align-items: center;
+  }
+}
+.og-sheet {
+  width: min(640px, 100vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--bg-el);
+  color: var(--label);
+  border-radius: 14px 14px 0 0;
+  padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
+  animation: og-up var(--med) var(--ease);
+}
+@media (min-width: 768px) {
+  .og-sheet {
+    border-radius: 16px;
+  }
+}
+.og-grabber {
+  width: 36px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  margin: 0 auto 10px;
+}
+@keyframes og-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes og-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+}
+@keyframes og-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.og-pop {
+  animation: og-pop 420ms var(--ease);
+}
+
+.og-scroll-x {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.og-scroll-x::-webkit-scrollbar {
+  display: none;
+}
+
+/* Textos em Markdown vindos do agente */
+.og .og-md a {
+  color: var(--acc-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .og *,
+  .og *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

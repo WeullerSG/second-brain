@@ -55,24 +55,18 @@ export const ExerciseDetailModal: React.FC<Props> = ({ exercise, darkMode, onClo
     }
   };
 
-  const surface = darkMode ? "bg-[#182235] text-slate-100" : "bg-white text-[#283c50]";
-  const input = darkMode
-    ? "bg-[#0f172a] border-slate-700 text-slate-100 placeholder-slate-500"
-    : "bg-[#f8fafc] border-slate-200 text-[#283c50] placeholder-slate-400";
   const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${exercise.name} execução correta`)}`;
   const steps = exercise.instructions.split(/(?<=\.)\s+/).filter(Boolean);
 
   return (
-    <div
-      className="fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center sm:p-4"
-      onClick={onClose}
-    >
+    <div className="og-overlay" onClick={onClose} role="presentation" data-theme={darkMode ? "dark" : "light"}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={exercise.name}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl shadow-2xl ${surface}`}
+        className="og-sheet"
+        style={{ padding: 0, width: "min(680px, 100vw)" }}
       >
         {/* Mídia: vídeo do YouTube (se houver) ou animação das fotos */}
         <div className="relative bg-black">
@@ -90,123 +84,116 @@ export const ExerciseDetailModal: React.FC<Props> = ({ exercise, darkMode, onClo
           <button
             onClick={onClose}
             aria-label="Fechar"
-            className="absolute top-2 right-2 w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80"
+            className="og-glass absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-4 sm:p-6 space-y-4">
+        <div className="p-4 sm:p-5 space-y-4" style={{ paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>
           <div>
-            <div className="flex flex-wrap gap-1.5 mb-1.5">
-              <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-[#3454d1]/15 text-[#3454d1]">
-                {exercise.muscle_group}
-              </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-500/15">{exercise.equipment}</span>
-              <span className="text-[10px] font-semibold text-slate-400">
-                {exercise.mechanic} • {exercise.difficulty}
+            <div className="flex flex-wrap items-center gap-1.5 mb-2">
+              <span className="og-badge acc">{exercise.muscle_group}</span>
+              <span className="og-badge">{exercise.equipment}</span>
+              <span className="og-cap og-l2">
+                {exercise.mechanic} · {exercise.difficulty}
               </span>
             </div>
-            <h3 className="font-extrabold text-base sm:text-lg leading-snug">{exercise.name}</h3>
-            {exercise.secondary_muscles && (
-              <p className="text-xs text-slate-400">Também trabalha: {exercise.secondary_muscles}</p>
-            )}
+            <h3 className="og-title2 leading-snug">{exercise.name}</h3>
+            {exercise.secondary_muscles && <p className="og-foot og-l2 mt-0.5">Também trabalha: {exercise.secondary_muscles}</p>}
           </div>
 
-          {/* Vídeo */}
-          <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold flex items-center gap-1.5">
-                <PlayCircle className="w-4 h-4 text-[#ea4d4d]" />
-                {videoId ? "Vídeo de demonstração" : "Sem vídeo ainda"}
-              </span>
-              {!editingVideo && (
-                <button
-                  onClick={() => setEditingVideo(true)}
-                  className="text-[11px] font-bold text-[#3454d1] hover:underline"
-                >
-                  {videoId ? "Trocar vídeo" : "Adicionar vídeo do YouTube"}
-                </button>
-              )}
-            </div>
-            {editingVideo && (
-              <div className="space-y-2">
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    value={videoInput}
-                    onChange={(e) => setVideoInput(e.target.value)}
-                    placeholder="Cole o link do YouTube (youtube.com/watch?v=... ou youtu.be/...)"
-                    className={`flex-1 min-w-0 rounded-lg px-3 py-2 text-xs border ${input}`}
-                  />
-                  <button
-                    disabled={saving}
-                    onClick={() => saveVideo(videoInput)}
-                    className="px-3 py-2 rounded-lg bg-[#17c666] text-white text-xs font-bold disabled:opacity-50"
-                  >
-                    Salvar
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-3 text-[11px]">
-                  <a href={searchUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-[#ea4d4d] flex items-center gap-1">
-                    <Search className="w-3 h-3" /> Procurar no YouTube
-                  </a>
-                  {videoId && (
-                    <button onClick={() => saveVideo("")} className="font-bold text-slate-400 hover:text-[#ea4d4d]">
-                      Remover vídeo
-                    </button>
-                  )}
-                  <button onClick={() => setEditingVideo(false)} className="font-bold text-slate-400">
-                    Cancelar
-                  </button>
-                </div>
-                {error && <p className="text-[11px] text-[#ea4d4d]">{error}</p>}
+          {exercise.times_trained > 0 && (
+            <div className="og-card grid grid-cols-3 gap-3 text-center">
+              <div>
+                <div className="og-title3 og-num og-orange">{exercise.personal_record_kg} kg</div>
+                <div className="og-cap og-l2">recorde</div>
               </div>
-            )}
-          </div>
+              <div>
+                <div className="og-title3 og-num">{exercise.last_weight_kg} kg</div>
+                <div className="og-cap og-l2">última carga</div>
+              </div>
+              <div>
+                <div className="og-title3 og-num">{exercise.times_trained}×</div>
+                <div className="og-cap og-l2">treinado</div>
+              </div>
+            </div>
+          )}
 
-          {/* Como executar */}
-          <div className="space-y-1.5">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Como executar</h4>
-            <ol className="list-decimal pl-5 space-y-1 text-sm leading-relaxed">
-              {steps.map((s, i) => (
-                <li key={i}>{s}</li>
+          <div>
+            <h4 className="og-sec" style={{ margin: "0 0 7px 4px" }}>
+              Como executar
+            </h4>
+            <ol className="og-card space-y-2 og-subhead leading-relaxed">
+              {steps.map((st, i) => (
+                <li key={i} className="flex gap-3">
+                  <span className="og-acc og-semibold og-num shrink-0">{i + 1}</span>
+                  <span>{st}</span>
+                </li>
               ))}
             </ol>
           </div>
 
           {exercise.common_mistakes && (
-            <div className="rounded-xl bg-[#ffa21d]/10 border border-[#ffa21d]/30 p-3 text-xs flex gap-2">
-              <AlertTriangle className="w-4 h-4 text-[#ffa21d] shrink-0 mt-0.5" />
+            <div className="og-card og-foot flex gap-2.5" style={{ background: "color-mix(in srgb, var(--orange) 14%, transparent)" }}>
+              <AlertTriangle className="w-4 h-4 og-orange shrink-0 mt-0.5" />
               <span>
-                <strong>Evite:</strong> {exercise.common_mistakes}
+                <strong className="og-semibold">Evite:</strong> {exercise.common_mistakes}
               </span>
             </div>
           )}
 
-          {exercise.times_trained > 0 && (
-            <div className="grid grid-cols-3 gap-2 text-center text-xs">
-              <div className="rounded-lg bg-slate-500/10 p-2">
-                <div className="text-slate-400 text-[10px]">Recorde</div>
-                <div className="font-extrabold">{exercise.personal_record_kg} kg</div>
-              </div>
-              <div className="rounded-lg bg-slate-500/10 p-2">
-                <div className="text-slate-400 text-[10px]">Última carga</div>
-                <div className="font-extrabold">{exercise.last_weight_kg} kg</div>
-              </div>
-              <div className="rounded-lg bg-slate-500/10 p-2">
-                <div className="text-slate-400 text-[10px]">Vezes</div>
-                <div className="font-extrabold">{exercise.times_trained}x</div>
-              </div>
+          {/* Vídeo */}
+          <div className="og-card space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="og-subhead flex items-center gap-2">
+                <PlayCircle className="w-4 h-4 og-red" />
+                {videoId ? "Vídeo de demonstração" : "Sem vídeo ainda"}
+              </span>
+              {!editingVideo && (
+                <button onClick={() => setEditingVideo(true)} className="og-btn plain sm">
+                  {videoId ? "Trocar" : "Adicionar do YouTube"}
+                </button>
+              )}
             </div>
-          )}
+            {editingVideo && (
+              <div className="space-y-2.5">
+                <div className="flex gap-2">
+                  <input
+                    value={videoInput}
+                    onChange={(e) => setVideoInput(e.target.value)}
+                    placeholder="Link do YouTube (youtube.com/watch?v=... ou youtu.be/...)"
+                    className="og-input"
+                  />
+                  <button disabled={saving} onClick={() => saveVideo(videoInput)} className="og-btn">
+                    Salvar
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-4 og-foot">
+                  <a href={searchUrl} target="_blank" rel="noopener noreferrer" className="og-red flex items-center gap-1">
+                    <Search className="w-3.5 h-3.5" /> Procurar no YouTube
+                  </a>
+                  {videoId && (
+                    <button onClick={() => saveVideo("")} className="og-l2">
+                      Remover vídeo
+                    </button>
+                  )}
+                  <button onClick={() => setEditingVideo(false)} className="og-l2">
+                    Cancelar
+                  </button>
+                </div>
+                {error && <p className="og-foot og-red">{error}</p>}
+              </div>
+            )}
+          </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 og-cap og-l3">
             <span>Fotos: free-exercise-db (domínio público)</span>
             <a
               href={exercise.video_url || "https://smartworkout.app/pt/biblioteca-de-exercicios"}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-[#3454d1] flex items-center gap-1"
+              className="og-acc flex items-center gap-1"
             >
               Ver no SmartWorkout <ExternalLink className="w-3 h-3" />
             </a>

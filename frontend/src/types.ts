@@ -419,6 +419,8 @@ export interface WorkoutPlanExerciseItem {
   rest_seconds: number;
   rir: string;
   notes?: string | null;
+  /** Exercícios com a mesma letra formam um superset. */
+  superset_group?: string | null;
 }
 
 export interface WorkoutPlan {
@@ -443,6 +445,8 @@ export interface WorkoutSetDetail {
   weight_kg: number;
   rir?: number | null;
   is_warmup?: boolean;
+  /** Drop set: número da série principal desta redução. */
+  drop_of?: number | null;
 }
 
 export interface WorkoutSessionExerciseItem {
@@ -457,6 +461,7 @@ export interface WorkoutSessionExerciseItem {
   set_details?: WorkoutSetDetail[];
   volume_kg?: number;
   notes?: string | null;
+  superset_group?: string | null;
 }
 
 export interface TodayWorkoutSuggestion {
@@ -547,3 +552,83 @@ export interface AIWorkoutGenerateRequest {
   agent_id?: number | null;
 }
 
+
+// --- Treinos: treino ao vivo, progresso e corpo ---
+export interface NewPersonalRecord {
+  exercise_name: string;
+  kind: "carga" | "1rm";
+  previous: number;
+  value: number;
+  label: string;
+}
+
+export interface PrefillResult {
+  exercise_id?: number | null;
+  exercise_name: string;
+  last_date: string | null;
+  last_sets: Array<{ reps: number; weight_kg: number }>;
+  pr_kg: number;
+  best_1rm_kg: number;
+  suggested_weight_kg: number;
+  suggested_reps: number;
+  sets: number;
+  progression: "nova" | "subir" | "manter";
+  reason: string;
+}
+
+export interface WorkoutStats {
+  heatmap: Record<string, number>;
+  heatmap_start: string;
+  weekly: Array<{ week_start: string; sessions: number; sets: number; volume_kg: number; minutes: number }>;
+  week_streak: number;
+  muscle_sets_7d: Record<string, number>;
+  muscle_sets_28d: Record<string, number>;
+  recovery: Array<{
+    muscle_group: string;
+    last_trained: string;
+    days_since: number;
+    recovery_pct: number;
+    status: "recuperado" | "recuperando" | "fadigado";
+  }>;
+  exercise_options: Array<{ exercise_name: string; muscle_group: string; times_trained: number; pr_kg: number }>;
+  lifetime_volume_kg: number;
+  total_sessions: number;
+  avg_duration_min: number;
+}
+
+export interface ExerciseProgress {
+  exercise_name: string;
+  points: Array<{
+    date: string;
+    max_weight_kg: number;
+    est_1rm_kg: number;
+    volume_kg: number;
+    best_set: string | null;
+    sets: number;
+  }>;
+  pr_kg: number;
+  best_1rm_kg: number;
+}
+
+export interface BodyMetric {
+  id: number;
+  measured_on: string;
+  weight_kg?: number | null;
+  body_fat_pct?: number | null;
+  neck_cm?: number | null;
+  chest_cm?: number | null;
+  waist_cm?: number | null;
+  hips_cm?: number | null;
+  arm_cm?: number | null;
+  thigh_cm?: number | null;
+  calf_cm?: number | null;
+  notes?: string | null;
+  created_at: string;
+}
+
+export type BodyMetricInput = Omit<BodyMetric, "id" | "created_at">;
+
+export interface BodyGoal {
+  target_weight_kg?: number | null;
+  height_cm?: number | null;
+}

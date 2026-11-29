@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import AgentProfile, WorkoutExercise, WorkoutPlan, WorkoutSession, utcnow
+from app.services.workout_progress import detect_new_prs
 from app.schemas import (
     AIWorkoutGenerateRequest,
     WorkoutExerciseCreate,
@@ -582,7 +583,8 @@ def _compute_session_metrics(exercises_raw: list[dict[str, Any]]) -> tuple[int, 
         ex_max_w = base_weight
 
         if set_details_in and isinstance(set_details_in, list):
-            sets_count = len(set_details_in)
+            # Reduções de drop set fazem parte da série principal: não contam como série a mais
+            sets_count = sum(1 for sd in set_details_in if sd.get("drop_of") is None) or len(set_details_in)
             for idx, sd in enumerate(set_details_in, start=1):
                 s_reps = max(1, int(sd.get("reps") or reps_int))
                 s_w = float(sd.get("weight_kg") if sd.get("weight_kg") is not None else base_weight)
@@ -596,6 +598,7 @@ def _compute_session_metrics(exercises_raw: list[dict[str, Any]]) -> tuple[int, 
                         "weight_kg": round(s_w, 2),
                         "rir": sd.get("rir"),
                         "is_warmup": bool(sd.get("is_warmup", False)),
+                        "drop_of": sd.get("drop_of"),
                     }
                 )
         else:
@@ -632,6 +635,7 @@ def _compute_session_metrics(exercises_raw: list[dict[str, Any]]) -> tuple[int, 
                 "set_details": set_details_out,
                 "volume_kg": round(ex_volume, 2),
                 "notes": ex.get("notes"),
+                "superset_group": ex.get("superset_group"),
             }
         )
 
@@ -900,6 +904,13 @@ def list_workout_sessions(db: Session = Depends(get_db)):
 def create_workout_session(payload: WorkoutSessionCreate, db: Session = Depends(get_db)):
     raw_ex = [e.model_dump() for e in payload.exercises_performed]
     ex_count, tot_sets, tot_reps, tot_vol, max_w, norm_ex = _compute_session_metrics(raw_ex)
+    # Recordes: compara com os treinos anteriores a esta data
+    previous = (
+        db.query(WorkoutSession)
+        .filter(WorkoutSession.session_date <= payload.session_date)
+        .all()
+    )
+    new_prs = detect_new_prs(previous, norm_ex)
 
     inferred_muscles = payload.muscle_groups
     if not inferred_muscles and norm_ex:
@@ -928,6 +939,7 @@ def create_workout_session(payload: WorkoutSessionCreate, db: Session = Depends(
     db.add(sess)
     db.commit()
     db.refresh(sess)
+    sess.new_prs = new_prs
     return sess
 
 

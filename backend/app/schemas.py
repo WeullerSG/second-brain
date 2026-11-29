@@ -372,6 +372,8 @@ class WorkoutPlanExerciseItem(BaseModel):
     rest_seconds: int = 90
     rir: str = "1-2 RIR"
     notes: Optional[str] = None
+    # Exercícios com a mesma letra são feitos em superset (alternados, sem descanso entre eles)
+    superset_group: Optional[str] = None
 
 
 class WorkoutPlanCreate(BaseModel):
@@ -413,6 +415,8 @@ class WorkoutSetDetail(BaseModel):
     weight_kg: float = 0.0
     rir: Optional[int] = None
     is_warmup: bool = False
+    # Drop set: número da série principal da qual esta redução faz parte
+    drop_of: Optional[int] = None
 
 
 class WorkoutSessionExerciseItem(BaseModel):
@@ -427,6 +431,7 @@ class WorkoutSessionExerciseItem(BaseModel):
     set_details: list[WorkoutSetDetail] = Field(default_factory=list)
     volume_kg: Optional[float] = None
     notes: Optional[str] = None
+    superset_group: Optional[str] = None
 
 
 class WorkoutSessionCreate(BaseModel):
@@ -467,8 +472,49 @@ class WorkoutSessionOut(BaseModel):
     exercises_performed: list[dict[str, Any]] = []
     notes: Optional[str] = None
     created_at: datetime
+    # Recordes batidos neste treino (só preenchido na resposta de criação)
+    new_prs: list[dict[str, Any]] = []
 
     model_config = {"from_attributes": True}
+
+
+# --- Corpo: peso e medidas ---
+class BodyMetricIn(BaseModel):
+    measured_on: str  # YYYY-MM-DD (um check-in por dia; gravar de novo atualiza)
+    weight_kg: Optional[float] = Field(default=None, gt=0, lt=500)
+    body_fat_pct: Optional[float] = Field(default=None, ge=1, le=75)
+    neck_cm: Optional[float] = Field(default=None, gt=0, lt=300)
+    chest_cm: Optional[float] = Field(default=None, gt=0, lt=300)
+    waist_cm: Optional[float] = Field(default=None, gt=0, lt=300)
+    hips_cm: Optional[float] = Field(default=None, gt=0, lt=300)
+    arm_cm: Optional[float] = Field(default=None, gt=0, lt=300)
+    thigh_cm: Optional[float] = Field(default=None, gt=0, lt=300)
+    calf_cm: Optional[float] = Field(default=None, gt=0, lt=300)
+    notes: Optional[str] = None
+
+
+class BodyMetricOut(BodyMetricIn):
+    id: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class BodyGoal(BaseModel):
+    target_weight_kg: Optional[float] = Field(default=None, gt=0, lt=500)
+    height_cm: Optional[float] = Field(default=None, gt=50, lt=260)
+
+
+class PrefillItem(BaseModel):
+    exercise_id: Optional[int] = None
+    exercise_name: str
+    equipment: str = "Halteres"
+    reps: str = "10"  # alvo da ficha: "10" ou faixa "8-12"
+    sets: int = 3
+
+
+class PrefillRequest(BaseModel):
+    exercises: list[PrefillItem] = Field(default_factory=list)
 
 
 class AIWorkoutGenerateRequest(BaseModel):

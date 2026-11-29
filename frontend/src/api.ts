@@ -22,6 +22,13 @@ import type {
   WorkoutSession,
   WorkoutSessionExerciseItem,
   WorkoutsSummary,
+  BodyGoal,
+  BodyMetric,
+  BodyMetricInput,
+  ExerciseProgress,
+  PrefillResult,
+  WorkoutStats,
+  NewPersonalRecord,
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
@@ -543,7 +550,7 @@ export const api = {
     exercises_performed: WorkoutSessionExerciseItem[];
     notes?: string;
   }) =>
-    request<WorkoutSession>("/workouts/sessions", {
+    request<WorkoutSession & { new_prs?: NewPersonalRecord[] }>("/workouts/sessions", {
       method: "POST",
       body: JSON.stringify(data),
     }),
@@ -573,6 +580,19 @@ export const api = {
     cardio_minutes: number;
     goal?: string;
   }) => request<WorkoutPlan[]>("/workouts/weekly-routine", { method: "POST", body: JSON.stringify(data) }),
+  // Treino ao vivo, estatísticas e corpo
+  prefillWorkout: (
+    exercises: Array<{ exercise_id?: number | null; exercise_name: string; equipment?: string; reps?: string; sets?: number }>
+  ) => request<PrefillResult[]>("/workouts/prefill", { method: "POST", body: JSON.stringify({ exercises }) }),
+  getWorkoutStats: () => request<WorkoutStats>("/workouts/stats"),
+  getExerciseProgress: (exercise: string) =>
+    request<ExerciseProgress>(`/workouts/progress?exercise=${encodeURIComponent(exercise)}`),
+  getBodyMetrics: () => request<BodyMetric[]>("/workouts/body"),
+  saveBodyMetric: (data: Partial<BodyMetricInput> & { measured_on: string }) =>
+    request<BodyMetric>("/workouts/body", { method: "POST", body: JSON.stringify(data) }),
+  deleteBodyMetric: (id: number) => request<{ status: string }>(`/workouts/body/${id}`, { method: "DELETE" }),
+  getBodyGoal: () => request<BodyGoal>("/workouts/body/goal"),
+  setBodyGoal: (data: BodyGoal) => request<BodyGoal>("/workouts/body/goal", { method: "PUT", body: JSON.stringify(data) }),
   generateAIWorkoutPlan: (data: AIWorkoutGenerateRequest) =>
     request<{
       status: string;
