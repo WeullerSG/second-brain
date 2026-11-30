@@ -18,6 +18,9 @@ class Settings:
     DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{(BASE_DIR / 'data' / 'second_brain.db').as_posix()}")
     UPLOAD_DIR: Path = Path(os.getenv("UPLOAD_DIR", str(BASE_DIR / "data" / "uploads")))
 
+    # Chave-mestra que criptografa as chaves que cada conta salva em Configurações
+    APP_SECRET_KEY: str = os.getenv("APP_SECRET_KEY", "")
+
     # Pluggy (Open Finance): credenciais do app em dashboard.pluggy.ai
     PLUGGY_CLIENT_ID: str = os.getenv("PLUGGY_CLIENT_ID", "")
     PLUGGY_CLIENT_SECRET: str = os.getenv("PLUGGY_CLIENT_SECRET", "")

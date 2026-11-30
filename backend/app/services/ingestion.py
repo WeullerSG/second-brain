@@ -6,8 +6,17 @@ from pypdf import PdfReader
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.database import MAIN_ACCOUNT, account_of
 from app.models import DocumentChunk, DocumentFile
 from app.services.embeddings import generate_embedding
+
+
+def upload_dir(db: Session) -> Path:
+    """Pasta de arquivos da conta (a principal usa a pasta de sempre)."""
+    key = account_of(db)
+    folder = settings.UPLOAD_DIR if key == MAIN_ACCOUNT else settings.UPLOAD_DIR / key
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
 
 
 def extract_text_from_bytes(filename: str, mime_type: str, raw_bytes: bytes) -> str:
@@ -80,7 +89,7 @@ async def ingest_uploaded_file(
     mime_type = upload.content_type or "text/plain"
 
     safe_name = f"{int(time.time())}_{Path(filename).name}"
-    dest_path = settings.UPLOAD_DIR / safe_name
+    dest_path = upload_dir(db) / safe_name
     dest_path.write_bytes(raw_bytes)
 
     extracted_text = extract_text_from_bytes(filename, mime_type, raw_bytes)

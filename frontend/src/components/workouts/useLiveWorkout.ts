@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, type AgentEditItem } from "../../api";
+import { accountStorageKey, api, getViewAccount, session, type AgentEditItem } from "../../api";
 import type {
   PrefillResult,
   TodayWorkoutSuggestion,
@@ -74,7 +74,12 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 
 function load<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(key);
+    let raw = localStorage.getItem(accountStorageKey(key));
+    // Antes das contas separadas, o treino aberto ficava nesta chave (era do administrador)
+    if (raw === null && session.isOwner && !getViewAccount()) {
+      raw = localStorage.getItem(key);
+      localStorage.removeItem(key);
+    }
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
@@ -83,8 +88,8 @@ function load<T>(key: string): T | null {
 
 function save(key: string, value: unknown) {
   try {
-    if (value == null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(value));
+    if (value == null) localStorage.removeItem(accountStorageKey(key));
+    else localStorage.setItem(accountStorageKey(key), JSON.stringify(value));
   } catch {
     // armazenamento cheio ou bloqueado: o treino fica só na memória
   }

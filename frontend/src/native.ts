@@ -4,6 +4,7 @@
  */
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { getViewAccount } from "./api";
 import { formatReminderOffset, getUpcomingReminders } from "./reminders";
 import type { ScheduleNotificationItem } from "./types";
 
@@ -89,7 +90,7 @@ let queue: Promise<void> = Promise.resolve();
 
 /** Deixa os avisos agendados no próprio Android: tocam com o app fechado e a tela bloqueada. */
 export function syncNativeReminders(schedules: ScheduleNotificationItem[]): void {
-  if (!isNativeApp) return;
+  if (!isNativeApp || getViewAccount()) return; // dentro de outra conta, não agenda no seu celular
   queue = queue.then(() => runSync(schedules)).catch((err) => console.error("Erro ao agendar lembretes:", err));
 }
 

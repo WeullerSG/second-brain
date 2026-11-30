@@ -57,9 +57,47 @@ export function setToken(token: string | null): void {
 /** Avisado quando o servidor responde 401 (sessão expirada ou inválida). */
 export const UNAUTHORIZED_EVENT = "sb-unauthorized";
 
+// ---------- Conta ----------
+/** Quem está logado; definido antes de o app abrir. */
+export const session = { accountId: 0, isOwner: true };
+
+const VIEW_KEY = "sb_view_account";
+export interface ViewAccount {
+  id: number;
+  name: string;
+}
+
+/** Conta em que o administrador entrou (só nesta aba do navegador). */
+export function getViewAccount(): ViewAccount | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(VIEW_KEY) || "null");
+    return v && typeof v.id === "number" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setViewAccount(v: ViewAccount | null): void {
+  try {
+    if (v) sessionStorage.setItem(VIEW_KEY, JSON.stringify(v));
+    else sessionStorage.removeItem(VIEW_KEY);
+  } catch {
+    // sem armazenamento: continua na própria conta
+  }
+}
+
+/** Chave de armazenamento do navegador separada por conta. */
+export function accountStorageKey(base: string): string {
+  return `${base}:${getViewAccount()?.id ?? session.accountId}`;
+}
+
 function authHeaders(): Record<string, string> {
   const token = getToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  const view = getViewAccount();
+  return {
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(view ? { "X-Account": String(view.id) } : {}),
+  };
 }
 
 async function errorMessage(res: Response): Promise<string> {
@@ -90,7 +128,13 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     }
     if (!res.ok) {
-      throw new Error(await errorMessage(res));
+      const message = await errorMessage(res);
+      if (message === "ACCOUNT_ACCESS_ENDED" && getViewAccount()) {
+        // As 2 horas acabaram: volta para a própria conta
+        setViewAccount(null);
+        window.location.reload();
+      }
+      throw new Error(message);
     }
     return res.json();
   } finally {
@@ -101,7 +145,35 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 export const api = {
   // Login
   authStatus: () =>
-    request<{ has_user: boolean; authenticated: boolean; username: string | null }>("/auth/status"),
+    request<{
+      has_user: boolean;
+      authenticated: boolean;
+      username: string | null;
+      account_id: number | null;
+      display_name: string | null;
+      is_owner: boolean;
+    }>("/auth/status"),
+  checkInvite: (token: string) =>
+    request<{ name: string }>("/auth/invite/check", { method: "POST", body: JSON.stringify({ token }) }),
+  acceptInvite: (data: { token: string; username: string; password: string; display_name: string }) =>
+    request<{ token: string; username: string }>("/auth/invite/accept", { method: "POST", body: JSON.stringify(data) }),
+
+  // Contas e chaves
+  getAccounts: () => request<AccountsList>("/accounts"),
+  createInvite: (name: string) =>
+    request<{ id: number; name: string; token: string; expires_at: string }>("/accounts/invites", { method: "POST", body: JSON.stringify({ name }) }),
+  cancelInvite: (id: number) => request<{ status: string }>(`/accounts/invites/${id}`, { method: "DELETE" }),
+  enterAccount: (id: number) => request<{ id: number; name: string; hours: number }>(`/accounts/${id}/enter`, { method: "POST" }),
+  leaveAccount: () => request<{ status: string }>("/accounts/leave", { method: "POST" }),
+  getAccessLog: () => request<AccessLogItem[]>("/accounts/access-log"),
+  getConnections: () => request<ConnectionsStatus>("/settings/connections"),
+  savePluggyKeys: (data: { client_id: string; client_secret: string; item_ids: string[] }) =>
+    request<ConnectionsStatus>("/settings/connections/pluggy", { method: "PUT", body: JSON.stringify(data) }),
+  deletePluggyKeys: () => request<ConnectionsStatus>("/settings/connections/pluggy", { method: "DELETE" }),
+  saveGeminiKey: (api_key: string) =>
+    request<ConnectionsStatus>("/settings/connections/gemini", { method: "PUT", body: JSON.stringify({ api_key }) }),
+  deleteGeminiKey: () => request<ConnectionsStatus>("/settings/connections/gemini", { method: "DELETE" }),
+
   setupAccount: (username: string, password: string) =>
     request<{ token: string; username: string }>("/auth/setup", {
       method: "POST",
@@ -622,6 +694,23 @@ export const api = {
       body: JSON.stringify(data),
     }),
 };
+
+export interface AccountsList {
+  members: Array<{ id: number; username: string; name: string; created_at: string }>;
+  invites: Array<{ id: number; name: string; expires_at: string }>;
+}
+
+export interface AccessLogItem {
+  by: string;
+  entered_at: string;
+  left_at: string | null;
+}
+
+export interface ConnectionsStatus {
+  can_store: boolean;
+  pluggy: { source: "own" | "server" | null; needs_retype: boolean };
+  gemini: { source: "own" | "server" | null; needs_retype: boolean };
+}
 
 export interface FinanceDuplicates {
   suggestions: Array<{

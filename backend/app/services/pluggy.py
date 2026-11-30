@@ -23,13 +23,14 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.database import account_of
 from app.models import FinanceAccount, FinanceRecord
 
 ITEM_IDS_KEY = "pluggy_item_ids"
 LAST_SYNC_KEY = "pluggy_last_sync"
 RULES_VERSION_KEY = "pluggy_rules_version"
 RULES_VERSION = "3"  # mudou a regra de cálculo: a próxima sync recalcula o histórico
-_SYNC_LOCK = threading.Lock()
+_SYNC_LOCKS: dict[str, threading.Lock] = {}  # um por conta
 FIRST_SYNC_DAYS = 120  # quanto histórico buscar na primeira sincronização
 RESYNC_OVERLAP_DAYS = 10  # nas próximas, volta alguns dias para pegar lançamentos que mudaram
 
@@ -57,7 +58,7 @@ class PluggyClient:
 
     def __init__(self, client_id: str, client_secret: str):
         if not client_id or not client_secret:
-            raise PluggyError("Defina PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET no .env (dashboard.pluggy.ai).")
+            raise PluggyError("Preencha as chaves da Pluggy em Configurações (dashboard.pluggy.ai).")
         self.client_id = client_id
         self.client_secret = client_secret
         self._api_key: Optional[str] = None
@@ -142,8 +143,11 @@ class PluggyClient:
             page = self._http("GET", "/v2/transactions" + nxt)
 
 
-def get_client() -> PluggyClient:
-    return PluggyClient(settings.PLUGGY_CLIENT_ID, settings.PLUGGY_CLIENT_SECRET)
+def get_client(db: Session) -> PluggyClient:
+    from app.services.secrets_store import pluggy_credentials
+
+    client_id, client_secret, _ = pluggy_credentials(db)
+    return PluggyClient(client_id, client_secret)
 
 
 # ---------------------------------------------------------------- itens salvos
@@ -155,7 +159,12 @@ def saved_item_ids(db: Session) -> list[str]:
         stored = json.loads(get_setting(db, ITEM_IDS_KEY) or "[]")
     except ValueError:
         stored = []
-    from_env = [i.strip() for i in settings.PLUGGY_ITEM_IDS.split(",") if i.strip()]
+    # As conexões do .env são da conta principal, e só valem com as chaves do .env
+    from app.services.secrets_store import pluggy_credentials
+
+    from_env = []
+    if pluggy_credentials(db)[2] == "server":
+        from_env = [i.strip() for i in settings.PLUGGY_ITEM_IDS.split(",") if i.strip()]
     return list(dict.fromkeys([*from_env, *stored]))
 
 
@@ -169,6 +178,12 @@ def save_item_id(db: Session, item_id: str) -> None:
     if item_id not in ids:
         ids.append(item_id)
     set_setting(db, ITEM_IDS_KEY, json.dumps(ids))
+
+
+def clear_item_ids(db: Session) -> None:
+    from app.services.app_settings_store import set_setting
+
+    set_setting(db, ITEM_IDS_KEY, "[]")
 
 
 def remove_item_id(db: Session, item_id: str) -> None:
@@ -411,15 +426,16 @@ class _Importer:
 
 def sync_pluggy(db: Session, client: Optional[PluggyClient] = None) -> dict[str, Any]:
     # Um clique duplo não pode rodar duas sincronizações ao mesmo tempo (duplicaria lançamentos)
-    if not _SYNC_LOCK.acquire(blocking=False):
+    lock = _SYNC_LOCKS.setdefault(account_of(db), threading.Lock())
+    if not lock.acquire(blocking=False):
         raise PluggyError("Já existe uma sincronização em andamento; aguarde ela terminar.")
     try:
-        return _sync(db, client or get_client())
+        return _sync(db, client or get_client(db))
     except Exception:
         db.rollback()
         raise
     finally:
-        _SYNC_LOCK.release()
+        lock.release()
 
 
 def _sync(db: Session, client: PluggyClient) -> dict[str, Any]:

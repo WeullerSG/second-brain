@@ -344,12 +344,15 @@ class AppSetting(Base):
 
 
 class User(Base):
-    """Usuário do app (login). O app é pessoal: só existe um."""
+    """Usuário do app (login). O primeiro é o administrador; os outros entram por convite."""
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
     username = Column(String(60), unique=True, nullable=False)
     password_hash = Column(String(255), nullable=False)
+    display_name = Column(String(60), nullable=True)
+    # Espaço de dados da conta (vazio = conta principal)
+    account_key = Column(String(40), nullable=True, unique=True)
     created_at = Column(DateTime, default=utcnow)
 
 
@@ -361,3 +364,26 @@ class AuthSession(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     created_at = Column(DateTime(timezone=True), default=utcnow)
     expires_at = Column(DateTime(timezone=True), nullable=False)
+
+
+class AccountInvite(Base):
+    """Convite de uso único para criar uma conta (guarda só o hash do código)."""
+    __tablename__ = "account_invites"
+
+    id = Column(Integer, primary_key=True)
+    token_hash = Column(String(64), unique=True, nullable=False)
+    name = Column(String(60), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=utcnow)
+    expires_at = Column(DateTime(timezone=True), nullable=False)
+    used_at = Column(DateTime(timezone=True), nullable=True)
+
+
+class AccountAccessLog(Base):
+    """Entradas do administrador em outra conta (o dono da conta pode ver)."""
+    __tablename__ = "account_access_logs"
+
+    id = Column(Integer, primary_key=True)
+    admin_id = Column(Integer, nullable=False)
+    user_id = Column(Integer, nullable=False, index=True)
+    entered_at = Column(DateTime(timezone=True), nullable=False)
+    left_at = Column(DateTime(timezone=True), nullable=True)

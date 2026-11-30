@@ -26,8 +26,8 @@ def generate_finetune_jsonl(db: Session, include_synthetic_from_memory: bool = T
 
     if include_synthetic_from_memory:
         default_sys = (
-            "Você é o Second Brain AI, assistente pessoal financeiro e acadêmico do Weuller. "
-            "Responda de forma objetiva, estruturada e fiel aos fatos da vida dele."
+            "Você é o Second Brain AI, assistente pessoal financeiro e acadêmico do usuário. "
+            "Responda de forma objetiva, estruturada e fiel aos fatos da vida da pessoa."
         )
         facts = db.query(MemoryFact).all()
         for f in facts:

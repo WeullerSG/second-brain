@@ -121,10 +121,10 @@ export function PluggyConnectButton({ darkMode, onSynced, onMessage }: Props) {
   if (configured === false) {
     return (
       <span
-        title="Defina PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET no .env do backend"
+        title="As chaves ficam em Configurações (engrenagem)"
         className="og-foot og-l2"
       >
-        Pluggy não configurada
+        Para conectar bancos, coloque as chaves da Pluggy em Configurações (engrenagem no topo).
       </span>
     );
   }

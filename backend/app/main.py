@@ -4,7 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import settings
-from app.database import SessionLocal, init_db
+from app.database import MAIN_ACCOUNT, SessionLocal, current_account, init_db
+from app.services import accounts
 from app.services.auth import get_user_by_token, token_from_header
 from app.models import (
     AcademicTask,
@@ -14,7 +15,7 @@ from app.models import (
     MemoryFact,
     ScheduleNotification,
 )
-from app.routers import academic, agents, app_settings, auth as auth_router, chat, documents, finances, memories, notifications, pluggy, telemetry, workout_progress, workouts
+from app.routers import accounts as accounts_router, academic, agents, app_settings, auth as auth_router, chat, documents, finances, memories, notifications, pluggy, telemetry, workout_progress, workouts
 
 
 # Dados de exemplo antigos (versões anteriores populavam o banco com eles sempre que
@@ -76,21 +77,7 @@ def remove_demo_data() -> None:
 
 def seed_reference_data() -> None:
     """Carrega a biblioteca de exercícios e os agentes padrão antes de aceitar requisições."""
-    from app.routers.agents import ensure_default_agents_seeded
-    from app.routers.workouts import ensure_exercise_library_seeded
-    from app.services.exercise_media import backfill_exercise_images
-    from app.services.workout_agent import ensure_free_weights_seeded
-    from app.services.workout_builder import ensure_cardio_seeded
-
-    db = SessionLocal()
-    try:
-        ensure_exercise_library_seeded(db)
-        ensure_default_agents_seeded(db)
-        ensure_cardio_seeded(db)
-        ensure_free_weights_seeded(db)
-        backfill_exercise_images(db)
-    finally:
-        db.close()
+    accounts.seed_account(MAIN_ACCOUNT)
 
 
 @asynccontextmanager
@@ -98,6 +85,7 @@ async def lifespan(_app: FastAPI):
     init_db()
     remove_demo_data()
     seed_reference_data()
+    accounts.prepare_all_accounts()
     yield
 
 
@@ -109,7 +97,7 @@ app = FastAPI(
 )
 
 # Rotas da API que funcionam sem login
-PUBLIC_API_PATHS = {"/api/health", "/api/auth/status", "/api/auth/setup", "/api/auth/login", "/api/auth/logout"}
+PUBLIC_API_PATHS = {"/api/health", "/api/auth/status", "/api/auth/setup", "/api/auth/login", "/api/auth/logout", "/api/auth/invite/check", "/api/auth/invite/accept"}
 
 
 @app.middleware("http")
@@ -118,15 +106,31 @@ async def require_login(request: Request, call_next):
     path = request.url.path
     if request.method == "OPTIONS" or not path.startswith("/api/") or path in PUBLIC_API_PATHS:
         return await call_next(request)
+    viewing = request.headers.get("x-account", "")
     db = SessionLocal()
     try:
         user = get_user_by_token(db, token_from_header(request.headers.get("authorization")))
+        if user is None:
+            return JSONResponse(status_code=401, content={"detail": "Login necessário."})
+        holder = user
+        if viewing:
+            # Administrador dentro de outra conta: só com entrada ativa e registrada
+            holder = accounts.viewed_account(db, user, viewing)
+            if holder is None:
+                if path.startswith("/api/accounts"):
+                    holder = user  # sair da conta precisa funcionar mesmo com a entrada vencida
+                else:
+                    return JSONResponse(status_code=403, content={"detail": "ACCOUNT_ACCESS_ENDED"})
+        request.state.user_id = user.id
+        request.state.account_key = accounts.account_key_of(holder)
+        request.state.account_name = accounts.name_of(holder)
     finally:
         db.close()
-    if user is None:
-        return JSONResponse(status_code=401, content={"detail": "Login necessário."})
-    request.state.user_id = user.id
-    return await call_next(request)
+    token = current_account.set(request.state.account_key)
+    try:
+        return await call_next(request)
+    finally:
+        current_account.reset(token)
 
 
 # Adicionado depois do require_login para ficar por fora (respostas 401 também levam os cabeçalhos CORS)
@@ -151,6 +155,8 @@ app.include_router(documents.router)
 app.include_router(notifications.router)
 app.include_router(telemetry.router)
 app.include_router(app_settings.router)
+app.include_router(accounts_router.router)
+app.include_router(accounts_router.connections_router)
 
 
 @app.get("/api/health")

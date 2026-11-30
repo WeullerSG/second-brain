@@ -22,7 +22,7 @@ from app.schemas import (
     SalaryUpdatePayload,
 )
 from app.services.embeddings import get_genai_client
-from app.services.ingestion import extract_text_from_bytes
+from app.services.ingestion import extract_text_from_bytes, upload_dir
 
 router = APIRouter(prefix="/api/finances", tags=["Finanças & Cartões"])
 
@@ -217,7 +217,7 @@ def _get_document_full_text(db: Session, doc: DocumentFile) -> str:
     if doc.storage_path:
         candidates = [
             Path(doc.storage_path),
-            settings.UPLOAD_DIR / Path(doc.storage_path).name,
+            upload_dir(db) / Path(doc.storage_path).name,
             Path("backend") / doc.storage_path,
         ]
         for cand in candidates:
@@ -1424,7 +1424,7 @@ def update_monthly_salary(payload: SalaryUpdatePayload, db: Session = Depends(ge
         )
         .first()
     )
-    content_txt = f"O salário mensal de Weuller é de R$ {payload.monthly_salary:.2f} (Conta: {payload.account_name}, Dia {payload.pay_day})."
+    content_txt = f"O salário mensal é de R$ {payload.monthly_salary:.2f} (Conta: {payload.account_name or 'principal'}, Dia {payload.pay_day})."
     if sal_mem:
         sal_mem.content = content_txt
     else:
@@ -1446,7 +1446,8 @@ def update_monthly_salary(payload: SalaryUpdatePayload, db: Session = Depends(ge
     )
     if sal_rec:
         sal_rec.amount = round(payload.monthly_salary, 2)
-        sal_rec.account_name = payload.account_name
+        if payload.account_name:
+            sal_rec.account_name = payload.account_name
 
     db.commit()
     return {"status": "ok", "monthly_salary": round(payload.monthly_salary, 2)}

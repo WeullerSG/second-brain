@@ -9,7 +9,9 @@ from app.models import DocumentChunk, DocumentFile, MemoryFact, UsageLog
 
 
 def get_genai_client() -> Optional[genai.Client]:
-    key = (settings.GEMINI_API_KEY or "").strip()
+    from app.services.secrets_store import gemini_key_for_current_account
+
+    key = (gemini_key_for_current_account() or "").strip()
     if not key or key == "sua_chave_gemini_aqui":
         return None
     try:

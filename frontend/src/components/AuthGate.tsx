@@ -2,14 +2,24 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Lock } from "lucide-react";
 import App from "../App";
 import { clearNativeReminders } from "../native";
-import { api, getToken, setToken, UNAUTHORIZED_EVENT } from "../api";
+import { api, getToken, session, setToken, setViewAccount, UNAUTHORIZED_EVENT } from "../api";
 
 type GateState =
   | { kind: "loading" }
   | { kind: "error"; message: string }
   | { kind: "setup" }
   | { kind: "login"; notice?: string }
-  | { kind: "ready"; username: string };
+  | { kind: "invite"; token: string; name: string }
+  | { kind: "ready"; username: string; displayName: string; isOwner: boolean };
+
+/** Código do convite no endereço (…/#convite=CODIGO). */
+function inviteFromUrl(): string | null {
+  return window.location.hash.match(/^#convite=([\w-]{10,100})$/)?.[1] ?? null;
+}
+
+function clearInviteUrl() {
+  window.history.replaceState(null, "", window.location.pathname);
+}
 
 function prefersDark(): boolean {
   try {
@@ -27,6 +37,7 @@ export const AuthGate: React.FC = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const dark = prefersDark();
@@ -34,7 +45,24 @@ export const AuthGate: React.FC = () => {
   const checkStatus = useCallback(async () => {
     try {
       const st = await api.authStatus();
-      if (st.authenticated && st.username) setState({ kind: "ready", username: st.username });
+      const invite = inviteFromUrl();
+      if (invite && !st.authenticated) {
+        try {
+          const { name } = await api.checkInvite(invite);
+          setDisplayName(name);
+          setState({ kind: "invite", token: invite, name });
+        } catch (err: any) {
+          clearInviteUrl();
+          setState({ kind: "login", notice: err.message || String(err) });
+        }
+        return;
+      }
+      if (st.authenticated && st.username) {
+        session.accountId = st.account_id ?? 0;
+        session.isOwner = st.is_owner;
+        if (!st.is_owner) setViewAccount(null);
+        setState({ kind: "ready", username: st.username, displayName: st.display_name || st.username, isOwner: st.is_owner });
+      }
       else if (!st.has_user) setState({ kind: "setup" });
       else {
         if (getToken()) setToken(null);
@@ -50,6 +78,7 @@ export const AuthGate: React.FC = () => {
     checkStatus();
     const onUnauthorized = () => {
       setToken(null);
+      setViewAccount(null);
       setState({ kind: "login", notice: "Sua sessão expirou. Entre novamente." });
     };
     window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
@@ -64,15 +93,17 @@ export const AuthGate: React.FC = () => {
       // mesmo sem resposta do servidor, a sessão local é encerrada
     }
     setToken(null);
+    setViewAccount(null);
     setPassword("");
     setState({ kind: "login" });
   };
 
   if (state.kind === "ready") {
-    return <App username={state.username} onLogout={logout} />;
+    return <App key={session.accountId} username={state.username} displayName={state.displayName} isOwner={state.isOwner} onLogout={logout} />;
   }
 
-  const isSetup = state.kind === "setup";
+  const isInvite = state.kind === "invite";
+  const isSetup = state.kind === "setup" || isInvite;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -82,13 +113,19 @@ export const AuthGate: React.FC = () => {
     }
     setBusy(true);
     try {
-      const res = isSetup
-        ? await api.setupAccount(username.trim(), password)
-        : await api.login(username.trim(), password);
+      const res =
+        state.kind === "invite"
+          ? await api.acceptInvite({ token: state.token, username: username.trim(), password, display_name: displayName.trim() })
+          : isSetup
+            ? await api.setupAccount(username.trim(), password)
+            : await api.login(username.trim(), password);
       setToken(res.token);
+      setViewAccount(null);
+      if (isInvite) clearInviteUrl();
       setPassword("");
       setConfirm("");
-      setState({ kind: "ready", username: res.username });
+      setState({ kind: "loading" });
+      await checkStatus();
     } catch (err: any) {
       setError(err.message || String(err));
     } finally {
@@ -113,7 +150,7 @@ export const AuthGate: React.FC = () => {
               Second <span className="text-acc-ink">Brain</span>
             </div>
             <div className="text-xs text-slate-400">
-              {isSetup ? "Crie seu usuário para proteger seus dados" : "Entre para acessar seus dados"}
+              {isInvite ? "Crie sua conta" : isSetup ? "Crie seu usuário para proteger seus dados" : "Entre para acessar seus dados"}
             </div>
           </div>
         </div>
@@ -135,15 +172,30 @@ export const AuthGate: React.FC = () => {
           </div>
         )}
 
-        {(state.kind === "login" || state.kind === "setup") && (
+        {(state.kind === "login" || isSetup) && (
           <form onSubmit={submit} className="space-y-3">
             {state.kind === "login" && state.notice && (
               <p className="text-xs text-warn-ink">{state.notice}</p>
             )}
-            {isSetup && (
+            {state.kind === "setup" && (
               <p className="text-xs text-slate-400">
-                Este é o primeiro acesso. O usuário criado aqui será o único com acesso ao app.
+                Este é o primeiro acesso. O usuário criado aqui será o administrador do app.
               </p>
+            )}
+            {isInvite && (
+              <>
+                <p className="text-xs text-slate-400">
+                  Seus dados ficam separados dos das outras contas. O administrador pode entrar para ajudar a configurar, e cada entrada fica registrada em Configurações.
+                </p>
+                <input
+                  placeholder="Como quer ser chamado(a)"
+                  aria-label="Nome"
+                  value={displayName}
+                  maxLength={60}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  className={`w-full rounded-lg px-3.5 py-2.5 text-sm border focus:outline-none focus:border-acc ${input}`}
+                />
+              </>
             )}
             <input
               autoFocus

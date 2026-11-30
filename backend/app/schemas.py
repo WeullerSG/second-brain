@@ -88,7 +88,7 @@ class InstallmentCreate(BaseModel):
     installment_amount: float
     current_installment: int = Field(default=1, ge=1)
     total_installments: int = Field(default=2, ge=1)
-    account_name: str = "Cartão Mercado Pago Visa"
+    account_name: str = "Cartão"
     category: str = "parcelado"
     first_due_date: Optional[str] = None
     current_month_paid: bool = False
@@ -109,7 +109,7 @@ class InstallmentGroupDelete(BaseModel):
 
 class SalaryUpdatePayload(BaseModel):
     monthly_salary: float = Field(..., gt=0)
-    account_name: str = "Conta PicPay"
+    account_name: Optional[str] = None
     pay_day: int = Field(default=6, ge=1, le=31)
 
 
@@ -218,7 +218,7 @@ class AppSettingsUpdate(BaseModel):
 # --- Fine-Tune Dataset ---
 class FineTuneExampleCreate(BaseModel):
     category: str = "assistant_style"
-    system_instruction: str = "Você é o Second Brain AI, assistente pessoal financeiro e acadêmico do Weuller."
+    system_instruction: str = "Você é o Second Brain AI, assistente pessoal financeiro e acadêmico do usuário."
     user_input: str
     ideal_output: str
     approved: bool = True

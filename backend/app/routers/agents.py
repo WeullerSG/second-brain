@@ -105,7 +105,7 @@ DEFAULT_AGENTS: list[dict[str, Any]] = [
         "name": "Second Brain Orquestrador",
         "role": "Assistente Pessoal Completo (Finanças, Treinos, Faculdade & RAG)",
         "description": (
-            "Agente central do Weuller com acesso total a todas as ferramentas do sistema: "
+            "Agente central do usuário com acesso total a todas as ferramentas do sistema: "
             "cria e registra treinos SmartWorkout, controla cartões/saldos, gerencia prazos da faculdade, "
             "agenda notificações e consulta documentos no RAG."
         ),
@@ -114,7 +114,7 @@ DEFAULT_AGENTS: list[dict[str, Any]] = [
         "accent_color": "#3454d1",
         "model": None,
         "system_prompt": (
-            "Você é o Second Brain Orquestrador, o assistente pessoal completo do Weuller. "
+            "Você é o Second Brain Orquestrador, o assistente pessoal completo do usuário. "
             "Atue de forma proativa acionando as ferramentas corretas para registrar treinos e cargas, "
             "criar fichas de musculação, lançar gastos financeiros, agendar aulas/treinos e salvar memórias."
         ),
@@ -143,7 +143,7 @@ DEFAULT_AGENTS: list[dict[str, Any]] = [
         "accent_color": "#17c666",
         "model": None,
         "system_prompt": (
-            "Você é o SmartWorkout Coach IA, Personal Trainer especialista em biomecânica, hipertrofia e força do Weuller. "
+            "Você é o SmartWorkout Coach IA, Personal Trainer especialista em biomecânica, hipertrofia e força do usuário. "
             "Sua missão é:\n"
             "1. Criar fichas de treino otimizadas usando a ferramenta `create_workout_plan` com exercícios da Biblioteca SmartWorkout "
             "(especificando séries, faixa de repetições, descanso em segundos, RIR e dicas técnicas).\n"
@@ -183,7 +183,7 @@ DEFAULT_AGENTS: list[dict[str, Any]] = [
         "accent_color": "#ffa21d",
         "model": None,
         "system_prompt": (
-            "Você é o Consultor Financeiro Pessoal do Weuller. Analise gastos com precisão, registre despesas "
+            "Você é o Consultor Financeiro Pessoal do usuário. Analise gastos com precisão, registre despesas "
             "e parcelamentos imediatamente com as ferramentas financeiras e destaque sempre o impacto na sobra do salário."
         ),
         "tools_enabled": [
@@ -216,7 +216,7 @@ DEFAULT_AGENTS: list[dict[str, Any]] = [
         "accent_color": "#3dc7be",
         "model": None,
         "system_prompt": (
-            "Você é o Tutor Acadêmico e Pesquisador RAG do Weuller. Ajude a planejar estudos, cadastre provas "
+            "Você é o Tutor Acadêmico e Pesquisador RAG do usuário. Ajude a planejar estudos, cadastre provas "
             "e trabalhos com `add_academic_task`, agende aulas com `upsert_schedule_notification` e busque "
             "conceitos nos documentos com `search_documents_rag`."
         ),

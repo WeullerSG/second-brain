@@ -553,16 +553,19 @@ def build_system_instruction(
         f"Instruções específicas deste agente:\n{agent_profile.system_prompt}\n"
         if agent_profile
         else (
-            "Você é o **Second Brain AI**, o agente pessoal inteligente do Weuller.\n"
-            "Sua missão é ajudá-lo a gerenciar a vida no dia a dia com precisão absoluta: "
+            "Você é o **Second Brain AI**, o agente pessoal inteligente do usuário.\n"
+            "Sua missão é ajudar a pessoa a gerenciar a vida no dia a dia com precisão absoluta: "
             "treinos e academia (SmartWorkout), finanças pessoais, atividades da faculdade, agenda/notificações e memória/RAG."
         )
     )
 
     today_str = datetime.now().strftime("%Y-%m-%d")
 
+    person = str(db.info.get("name") or "").strip()
+    name_line = f"Nome de quem está usando: {person}\n" if person else ""
+
     return f"""{agent_header}
-Data atual do sistema: {today_str}
+{name_line}Data atual do sistema: {today_str}
 
 ### REGRAS DE COMPORTAMENTO DO AGENTE:
 1. Sempre que o usuário pedir para criar, montar ou estruturar um treino ou ficha de academia, chame `create_workout_plan` (pode chamá-la múltiplas vezes para criar Treino A, Treino B, Treino C, etc.).
@@ -734,7 +737,7 @@ def execute_tool_call(
             installment_amount=float(args.get("installment_amount", 0.0)),
             current_installment=int(args.get("current_installment", 1)),
             total_installments=int(args.get("total_installments", 2)),
-            account_name=args.get("account_name", "Cartão Mercado Pago Visa"),
+            account_name=args.get("account_name", "Cartão"),
             category="financiamento" if args.get("kind") == "financiamento" else "parcelado",
             first_due_date=args.get("first_due_date"),
             current_month_paid=False,
@@ -1749,7 +1752,7 @@ def run_agent_interaction(
             system_instruction=(
                 agent_profile.system_prompt
                 if agent_profile
-                else "Você é o Second Brain AI, assistente pessoal financeiro e acadêmico do Weuller."
+                else "Você é o Second Brain AI, assistente pessoal financeiro e acadêmico do usuário."
             ),
             user_input=user_message,
             ideal_output=reply_text,

@@ -29,14 +29,16 @@ class ItemRequest(BaseModel):
     item_id: str
 
 
-def _configured() -> bool:
-    return bool(settings.PLUGGY_CLIENT_ID and settings.PLUGGY_CLIENT_SECRET)
+def _configured(db: Session) -> bool:
+    from app.services.secrets_store import pluggy_credentials
+
+    return bool(pluggy_credentials(db)[2])
 
 
 @router.get("/status")
 def pluggy_status(db: Session = Depends(get_db)):
     return {
-        "configured": _configured(),
+        "configured": _configured(db),
         "include_sandbox": settings.PLUGGY_INCLUDE_SANDBOX,
         "item_ids": saved_item_ids(db),
         "last_sync": get_setting(db, LAST_SYNC_KEY),
@@ -44,9 +46,9 @@ def pluggy_status(db: Session = Depends(get_db)):
 
 
 @router.post("/connect-token")
-def create_connect_token(payload: ConnectTokenRequest):
+def create_connect_token(payload: ConnectTokenRequest, db: Session = Depends(get_db)):
     try:
-        token = get_client().create_connect_token(item_id=payload.item_id, client_user_id="second-brain")
+        token = get_client(db).create_connect_token(item_id=payload.item_id, client_user_id="second-brain")
     except PluggyError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
     return {"accessToken": token}

@@ -37,7 +37,7 @@ import {
   Wallet,
   Wrench,
 } from "lucide-react";
-import { api } from "./api";
+import { api, getViewAccount, setViewAccount } from "./api";
 import {
   isNativeApp,
   nativePermission,
@@ -49,6 +49,7 @@ import {
 import { formatReminderOffset, getDueReminders } from "./reminders";
 import { AgendaNotificationsView } from "./components/AgendaNotificationsView";
 import { AgentsSection, renderAgentIcon } from "./components/AgentsSection";
+import { AccountSettings } from "./components/AccountSettings";
 import { FinancesSection } from "./components/FinancesSection";
 import { latestRecords, money, prettyTitle } from "./components/finances/shared";
 import { MemoryDonutChart, PaymentAndUsageChart } from "./components/DuraluxCharts";
@@ -104,7 +105,7 @@ interface ChatMessage {
 const WELCOME_MESSAGE: ChatMessage = {
   id: "welcome",
   role: "agent",
-  text: "Olá, **Weuller**! Bem-vindo ao seu **Second Brain AI**.\n\nEstou conectado ao **Gemini** com *Function Calling* e **Hybrid RAG**. Você pode pedir para:\n- 💳 Registrar gastos de cartão, atualizar saldo de conta ou quitar faturas;\n- 🎓 Cadastrar provas, trabalhos e prazos da faculdade;\n- 🧠 Salvar fatos na **Memória Core** ou consultar seus **Arquivos PDF/TXT no RAG**.\n\nSuas conversas ficam salvas e podem ser reabertas ou excluídas na lista de conversas.",
+  text: "Olá! Este é o seu **Second Brain AI**.\n\nEstou conectado ao **Gemini** com *Function Calling* e **Hybrid RAG**. Você pode pedir para:\n- 💳 Registrar gastos de cartão, atualizar saldo de conta ou quitar faturas;\n- 🎓 Cadastrar provas, trabalhos e prazos da faculdade;\n- 🧠 Salvar fatos na **Memória Core** ou consultar seus **Arquivos PDF/TXT no RAG**.\n\nSuas conversas ficam salvas e podem ser reabertas ou excluídas na lista de conversas.",
 };
 
 function formatBytes(bytes: number): string {
@@ -117,7 +118,19 @@ function formatBytes(bytes: number): string {
   return `${(bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
 }
 
-export default function App({ username, onLogout }: { username: string; onLogout: () => void }) {
+export default function App({
+  username,
+  displayName,
+  isOwner,
+  onLogout,
+}: {
+  username: string;
+  displayName: string;
+  isOwner: boolean;
+  onLogout: () => void;
+}) {
+  const viewing = getViewAccount();
+  const personName = viewing?.name ?? displayName;
   // Duralux Skin State (Light Mode by default, like duralux-react-dashboard.vercel.app, with Dark Skin toggle)
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
@@ -387,6 +400,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
   // Verificador automático em background (a cada 20s): dispara cada aviso
   // (ex: 1 dia antes, 1h antes, na hora) no minuto certo, uma única vez.
   useEffect(() => {
+    if (viewing) return; // os avisos são de outra pessoa
     const timer = setInterval(() => {
       for (const due of getDueReminders(schedules, new Date())) {
         if (due.item.last_triggered_at === due.stamp || firedReminders.current.has(due.stamp)) continue;
@@ -1199,14 +1213,14 @@ export default function App({ username, onLogout }: { username: string; onLogout
             >
               <div className="relative">
                 <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-acc to-info text-white font-bold text-xs flex items-center justify-center">
-                  W
+                  {personName.charAt(0).toUpperCase()}
                 </div>
                 <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-ok border-2 border-white dark:border-slate-900 absolute -bottom-0.5 -right-0.5" />
               </div>
               <div className="hidden sm:block leading-tight">
-                <div className="text-xs font-bold capitalize">{username}</div>
+                <div className="text-xs font-bold capitalize">{personName}</div>
                 <div className="text-[10px] text-slate-400 font-medium">
-                  Second Brain Admin
+                  {viewing ? "Configurando esta conta" : isOwner ? "Administrador" : "Minha conta"}
                 </div>
               </div>
             </div>
@@ -2046,7 +2060,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
             <form
               onSubmit={saveSettings}
               onClick={(e) => e.stopPropagation()}
-              className={`w-full max-w-md rounded-xl border p-5 space-y-4 shadow-2xl ${cardSurface}`}
+              className={`w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-xl border p-5 space-y-4 shadow-2xl ${cardSurface}`}
             >
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-sm flex items-center gap-2">
@@ -2102,7 +2116,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
 
               <div className="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Conta ({username})
+                  {viewing ? "Minha conta" : "Conta"} ({username})
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
@@ -2151,6 +2165,8 @@ export default function App({ username, onLogout }: { username: string; onLogout
                 </div>
               </div>
 
+              <AccountSettings isOwner={isOwner} viewing={!!viewing} inputSurface={inputSurface} onChanged={refreshAll} />
+
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -2168,6 +2184,23 @@ export default function App({ username, onLogout }: { username: string; onLogout
                 </button>
               </div>
             </form>
+          </div>
+        )}
+
+        {viewing && (
+          <div className="fixed bottom-20 md:bottom-4 inset-x-3 md:left-auto md:right-6 md:max-w-md z-[55] rounded-xl bg-warn text-black px-4 py-3 shadow-2xl flex items-center justify-between gap-3" role="status">
+            <span className="text-xs font-bold min-w-0">Você está na conta de {viewing.name}. O que mudar aqui vale para essa conta.</span>
+            <button
+              type="button"
+              className="shrink-0 px-3 py-1.5 rounded-lg bg-black text-white text-xs font-bold"
+              onClick={async () => {
+                await api.leaveAccount().catch(() => {});
+                setViewAccount(null);
+                window.location.reload();
+              }}
+            >
+              Sair desta conta
+            </button>
           </div>
         )}
 
