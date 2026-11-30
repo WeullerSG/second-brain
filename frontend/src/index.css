@@ -53,9 +53,13 @@
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.01em;
-    overflow-x: clip;
     max-width: 100vw;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Só no body: se o html também cortar, travar a rolagem numa janela solta as barras fixas */
+  body {
+    overflow-x: clip;
   }
 
   /* Evita auto-zoom indesejado no iOS Safari e melhora toque em inputs no celular */
