@@ -61,6 +61,8 @@ class FinanceRecord(Base):
     notes = Column(Text, nullable=True)
     # Impressão digital da transação no extrato/fatura (evita importar duas vezes)
     external_id = Column(String(64), nullable=True, index=True)
+    # Preenchido = fora dos cálculos (duplicado); continua no banco e pode ser restaurado
+    excluded_reason = Column(String(160), nullable=True)
     created_at = Column(DateTime, default=utcnow)
 
 

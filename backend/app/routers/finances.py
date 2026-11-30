@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -713,6 +714,8 @@ def sync_financial_documents_to_db(
 
             from app.services.statement_import import detect_bank, fingerprint, import_record, resolve_card_account
 
+            from app.services.finance_dedupe import is_connected
+
             card_bank = detect_bank(full_text, doc.filename)
             fallback = card_parsed["card_name"] if not card_parsed["card_name"].startswith("Cartão de Crédito (") else None
             c_name, _ = resolve_card_account(db, card_bank, fallback)
@@ -729,7 +732,7 @@ def sync_financial_documents_to_db(
                 )
                 db.add(acc)
                 updated_accounts += 1
-            elif force_account_update:
+            elif force_account_update and not is_connected(db, c_name):
                 acc.account_type = "credit_card"
                 acc.balance = card_parsed["used_limit"]
                 acc.credit_limit = card_parsed["credit_limit"]
@@ -801,7 +804,7 @@ def sync_financial_documents_to_db(
                 if any(k in it["title"].lower() for k in ("youtube", "dl*google", "spotify", "netflix", "prime"))
                 and not it.get("is_installment")
             ]
-            if recurring_card_subs:
+            if recurring_card_subs and not is_connected(db, c_name):
                 subs_total = round(sum(s["amount"] for s in recurring_card_subs), 2)
                 next_due = _add_months(card_parsed["due_date_iso"], 1)
                 subs_names = ", ".join(f"{s['title']} (R$ {s['amount']:.2f})" for s in recurring_card_subs)
@@ -966,7 +969,8 @@ def _get_monthly_salary(db: Session, records: list[FinanceRecord]) -> float:
 @router.get("/summary")
 def get_finance_summary(db: Session = Depends(get_db)):
     accounts = db.query(FinanceAccount).order_by(FinanceAccount.account_type.asc(), FinanceAccount.name.asc()).all()
-    records = db.query(FinanceRecord).order_by(FinanceRecord.due_date.asc(), FinanceRecord.created_at.desc()).all()
+    all_records = db.query(FinanceRecord).order_by(FinanceRecord.due_date.asc(), FinanceRecord.created_at.desc()).all()
+    records = [r for r in all_records if not r.excluded_reason]  # duplicados ficam fora de todos os totais
 
     # Saldo atual em contas correntes/investimento (não soma limite/dívida de cartão como saldo positivo)
     checking_accounts = [a for a in accounts if a.account_type != "credit_card"]
@@ -1010,7 +1014,11 @@ def get_finance_summary(db: Session = Depends(get_db)):
         for r in records
         if (r.due_date or "").startswith(next_month_key)
         and r.status == "pending"
-        and ("[FATURA" in (r.notes or "") or "[PARCELADO" in (r.notes or ""))
+        and (
+            "[FATURA" in (r.notes or "")
+            or "[PARCELADO" in (r.notes or "")
+            or (r.external_id or "").startswith("plg:open:")
+        )
     ]
 
     paid_this_month = round(sum(r.amount for r in current_month_records if r.status == "paid"), 2)
@@ -1052,7 +1060,8 @@ def get_finance_summary(db: Session = Depends(get_db)):
     for doc in db.query(DocumentFile).all():
         txt = _get_document_full_text(db, doc)
         parsed_c = _parse_credit_card_statement_doc(txt, doc.filename, doc.id)
-        if parsed_c and parsed_c["items"]:
+        # Só a fatura que vence neste mês (antes somava todas as faturas já enviadas)
+        if parsed_c and parsed_c["items"] and parsed_c["statement_month_key"] == current_month_key:
             current_card_statement_items.extend(parsed_c["items"])
 
     # --- 2. COMPRAS PARCELADAS ATIVAS (ANOTADAS DA FATURA E MANUAIS) ---
@@ -1072,9 +1081,11 @@ def get_finance_summary(db: Session = Depends(get_db)):
         curr_n = info["current_installment"] if info else 2
         tot_n = info["total_installments"] if info else 2
 
-        if base_name not in grouped_installments:
+        # Compras diferentes com o mesmo nome (ex.: "FATURA PARCELA" em 4x e em 6x) não se misturam
+        group_key = f"{base_name}|{tot_n}|{r.account_name}"
+        if group_key not in grouped_installments:
             paid_installments = max(0, curr_n - 1) if r.status == "pending" else curr_n
-            grouped_installments[base_name] = {
+            grouped_installments[group_key] = {
                 "id": r.id,
                 "title": base_name,
                 "account_name": r.account_name,
@@ -1091,7 +1102,7 @@ def get_finance_summary(db: Session = Depends(get_db)):
                 "schedule": [],
             }
 
-        grp = grouped_installments[base_name]
+        grp = grouped_installments[group_key]
         grp["schedule"].append(
             {
                 "record_id": r.id,
@@ -1141,44 +1152,40 @@ def get_finance_summary(db: Session = Depends(get_db)):
         months_map[m_key].append(r)
 
     # Calcula o piso de contas fixas/recorrentes mensais (Faculdade + Luz + Assinaturas) a partir do próximo mês
-    baseline_recurring_records = [
+    def _is_installment(r: FinanceRecord) -> bool:
+        return (
+            r.category in ("parcelado", "financiamento")
+            or "parcela" in (r.title or "").lower()
+            or "[parcelado" in (r.notes or "").lower()
+        )
+
+    def _is_recurring(r: FinanceRecord) -> bool:
+        return not _is_installment(r) and (r.record_type == "expense" or "[recorrente" in (r.notes or "").lower())
+
+    # Sem contas fixas lançadas no mês? Repete as do último mês em que foram anotadas. As já
+    # descartadas por duplicidade valem aqui: a previsão era repetida, mas a conta existe.
+    fixed = [
         r
-        for r in months_map.get(next_month_key, [])
-        if r.category != "financiamento"  # já somado em parcelas
-        and (r.record_type == "expense" or "[recorrente" in (r.notes or "").lower() or "[conta fixa" in (r.notes or "").lower())
+        for r in all_records
+        if r.record_type == "expense"
+        and not _is_installment(r)
+        and ("[recorrente" in (r.notes or "").lower() or "[conta fixa" in (r.notes or "").lower())
+        and (r.due_date or "")[:7] <= next_month_key
     ]
-    baseline_recurring_sum = round(sum(r.amount for r in baseline_recurring_records), 2)
+    last_fixed_month = max(((r.due_date or "")[:7] for r in fixed), default="")
+    baseline_recurring_sum = round(sum(r.amount for r in fixed if (r.due_date or "").startswith(last_fixed_month)), 2) if last_fixed_month else 0.0
 
     upcoming_months = []
     for m_key in sorted(months_map.keys()):
         m_recs = months_map[m_key]
-        inst_sum = round(
-            sum(
-                r.amount
-                for r in m_recs
-                if r.category in ("parcelado", "financiamento")
-                or "parcela" in (r.title or "").lower()
-                or "[parcelado" in (r.notes or "").lower()
-            ),
-            2,
-        )
+        # Cada lançamento entra em um único grupo (antes alguns eram somados em dois)
+        inst_sum = round(sum(r.amount for r in m_recs if _is_installment(r)), 2)
+        explicit_recurring_sum = round(sum(r.amount for r in m_recs if _is_recurring(r)), 2)
         card_accum_sum = round(
             sum(
                 r.amount
                 for r in m_recs
-                if r.record_type == "card_bill"
-                and r.category != "parcelado"
-                and "parcela" not in (r.title or "").lower()
-                and "[recorrente" not in (r.notes or "").lower()
-            ),
-            2,
-        )
-        explicit_recurring_sum = round(
-            sum(
-                r.amount
-                for r in m_recs
-                if r.category != "financiamento"  # já somado em parcelas
-                and (r.record_type == "expense" or "[recorrente" in (r.notes or "").lower())
+                if r.record_type == "card_bill" and not _is_installment(r) and not _is_recurring(r)
             ),
             2,
         )
@@ -1268,7 +1275,7 @@ def get_finance_summary(db: Session = Depends(get_db)):
             "card_statement_items": current_card_statement_items,
         },
         "installments_summary": {
-            "active_count": len(installments_list),
+            "active_count": sum(1 for i in installments_list if i["remaining_installments"] > 0),
             "monthly_total": monthly_installments_total,
             "total_remaining_debt": total_remaining_installments_debt,
             "items": installments_list,
@@ -1561,6 +1568,44 @@ def ai_extract_expenses_from_memory(
         "installments_registered": sync_res.get("installments_registered", 0),
         "extracted": ai_items,
     }
+
+
+class DuplicateIds(BaseModel):
+    ids: list[int]
+
+
+@router.get("/duplicates")
+def list_duplicates(db: Session = Depends(get_db)):
+    """Possíveis duplicidades (sugestão) e o que já está fora dos cálculos."""
+    from app.services.finance_dedupe import find_duplicates
+
+    excluded = db.query(FinanceRecord).filter(FinanceRecord.excluded_reason.isnot(None)).order_by(FinanceRecord.due_date.asc()).all()
+    return {
+        "suggestions": [
+            {
+                "record": FinanceRecordOut.model_validate(d["record"]),
+                "reason": d["reason"],
+                "confidence": d["confidence"],
+                "kept": FinanceRecordOut.model_validate(d["kept"]) if d["kept"] else None,
+            }
+            for d in find_duplicates(db)
+        ],
+        "excluded": [FinanceRecordOut.model_validate(r) for r in excluded],
+    }
+
+
+@router.post("/duplicates/exclude")
+def exclude_duplicates(payload: DuplicateIds, db: Session = Depends(get_db)):
+    from app.services.finance_dedupe import exclude
+
+    return {"status": "ok", "count": exclude(db, payload.ids)}
+
+
+@router.post("/duplicates/keep")
+def keep_records(payload: DuplicateIds, db: Session = Depends(get_db)):
+    from app.services.finance_dedupe import keep
+
+    return {"status": "ok", "count": keep(db, payload.ids)}
 
 
 @router.post("/accounts", response_model=FinanceAccountOut)

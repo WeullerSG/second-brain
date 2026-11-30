@@ -15,6 +15,8 @@ function describe(r: PluggySyncResult | undefined): string {
     `${r.accounts ?? 0} conta(s)`,
     `${r.bills ?? 0} fatura(s)`,
     `${r.created ?? 0} novo(s) lançamento(s)`,
+    r.removed ? `${r.removed} corrigido(s) ou retirado(s) da conta` : "",
+    r.possible_duplicates ? `${r.possible_duplicates} possível(is) duplicidade(s) para revisar` : "",
     r.linked ? `${r.linked} ligado(s) a lançamentos seus` : "",
     r.bills_marked_paid ? `${r.bills_marked_paid} fatura(s) marcada(s) como paga` : "",
   ].filter(Boolean);

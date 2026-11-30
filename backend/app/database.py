@@ -36,6 +36,7 @@ NEW_COLUMNS = [
     ("workout_exercises", "image_urls", "JSON"),
     ("workout_exercises", "youtube_url", "VARCHAR(300)"),
     ("finance_records", "external_id", "VARCHAR(64)"),
+    ("finance_records", "excluded_reason", "VARCHAR(160)"),
     ("conversations", "agent_id", "INTEGER"),
 ]
 

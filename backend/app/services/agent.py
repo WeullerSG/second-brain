@@ -452,6 +452,7 @@ def build_system_instruction(
     accounts = db.query(FinanceAccount).all()
     recent_finances = (
         db.query(FinanceRecord)
+        .filter(FinanceRecord.excluded_reason.is_(None))
         .order_by(FinanceRecord.created_at.desc())
         .limit(15)
         .all()

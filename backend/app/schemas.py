@@ -77,6 +77,7 @@ class FinanceRecordUpdate(BaseModel):
 
 class FinanceRecordOut(FinanceRecordCreate):
     id: int
+    excluded_reason: Optional[str] = None
     created_at: datetime
 
     model_config = {"from_attributes": True}

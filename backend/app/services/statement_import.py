@@ -143,6 +143,7 @@ def find_manual_match(db: Session, amount: float, date_iso: str, record_types: t
         db.query(FinanceRecord)
         .filter(
             FinanceRecord.external_id.is_(None),
+            FinanceRecord.excluded_reason.is_(None),
             FinanceRecord.record_type.in_(record_types),
             FinanceRecord.amount.between(round(amount, 2) - 0.01, round(amount, 2) + 0.01),
             FinanceRecord.due_date >= lo,
@@ -174,6 +175,11 @@ def import_record(
         return "skipped"
     if db.query(FinanceRecord).filter(FinanceRecord.external_id == external_id).first():
         return "skipped"
+
+    from app.services.finance_dedupe import is_covered
+
+    if is_covered(db, account_name, date_iso):
+        return "skipped"  # a Pluggy já traz os movimentos desta conta
 
     match = find_manual_match(db, amount, date_iso, match_types or (record_type,))
     if match:
@@ -207,8 +213,10 @@ def update_balance_if_newer(db: Session, account: FinanceAccount, balance: Optio
     """Atualiza o saldo só se este extrato for mais recente que o último usado."""
     from app.services.app_settings_store import get_setting, set_setting
 
-    if balance is None or not as_of:
-        return False
+    from app.services.finance_dedupe import is_connected
+
+    if balance is None or not as_of or is_connected(db, account.name):
+        return False  # conta conectada: o saldo vem da Pluggy
     key = f"balance_as_of:{account.id}"
     last = get_setting(db, key)
     if last and as_of < last:

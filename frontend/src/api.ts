@@ -10,6 +10,7 @@ import type {
   ConversationSummary,
   DocumentChunkItem,
   DocumentItem,
+  FinanceRecord,
   FinanceSummary,
   FineTuneExample,
   MemoryFact,
@@ -229,6 +230,19 @@ export const api = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  // Duplicidades (nada é apagado: só sai ou volta aos cálculos)
+  getFinanceDuplicates: () => request<FinanceDuplicates>("/finances/duplicates"),
+  excludeFinanceDuplicates: (ids: number[]) =>
+    request<{ status: string; count: number }>("/finances/duplicates/exclude", {
+      method: "POST",
+      body: JSON.stringify({ ids }),
+    }),
+  keepFinanceRecords: (ids: number[]) =>
+    request<{ status: string; count: number }>("/finances/duplicates/keep", {
+      method: "POST",
+      body: JSON.stringify({ ids }),
+    }),
+
   // Pluggy (Open Finance)
   getPluggyStatus: () =>
     request<{ configured: boolean; include_sandbox: boolean; item_ids: string[]; last_sync: string | null }>(
@@ -606,7 +620,20 @@ export const api = {
     }),
 };
 
+export interface FinanceDuplicates {
+  suggestions: Array<{
+    record: FinanceRecord;
+    reason: string;
+    confidence: "high" | "medium" | "low";
+    kept: FinanceRecord | null;
+  }>;
+  excluded: FinanceRecord[];
+}
+
 export interface PluggySyncResult {
+  removed?: number;
+  possible_duplicates?: number;
+  repeated_accounts?: number;
   synced: boolean;
   reason?: string;
   date_from?: string;

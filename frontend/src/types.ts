@@ -32,6 +32,7 @@ export interface FinanceRecord {
   due_date?: string | null;
   status: "pending" | "paid" | string;
   notes?: string | null;
+  excluded_reason?: string | null;
   created_at: string;
 }
 

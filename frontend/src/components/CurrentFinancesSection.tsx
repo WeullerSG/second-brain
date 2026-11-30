@@ -18,6 +18,7 @@ import {
 import { api } from "../api";
 import type { FinanceRecord, FinanceSummary, InstallmentContractItem } from "../types";
 import { FinanceRecordEditor, RECORD_CATEGORIES } from "./FinanceRecordEditor";
+import { FinanceDuplicatesPanel } from "./FinanceDuplicatesPanel";
 import { PluggyConnectButton } from "./PluggyConnectButton";
 
 interface CurrentFinancesSectionProps {
@@ -353,6 +354,8 @@ export const CurrentFinancesSection: React.FC<CurrentFinancesSectionProps> = ({
           </button>
         </div>
       )}
+
+      <FinanceDuplicatesPanel finance={finance} darkMode={darkMode} onChanged={onRefresh} onMessage={setFeedbackBanner} />
 
       {/* MODAL / FORMULÁRIO INLINE PARA REGISTRAR COMPRA PARCELADA */}
       {showInstallmentModal && (
