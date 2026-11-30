@@ -35,14 +35,14 @@ export const ReminderPicker: React.FC<Props> = ({ value, onChange, inputSurface 
         {value.map((m) => (
           <span
             key={m}
-            className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full bg-[#3454d1]/15 text-[#3454d1]"
+            className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full bg-acc/15 text-acc-ink"
           >
             {formatReminderOffset(m)}
             <button
               type="button"
               onClick={() => onChange(value.filter((x) => x !== m))}
               title="Remover aviso"
-              className="hover:text-[#ea4d4d]"
+              className="hover:text-danger-ink"
             >
               <X className="w-3 h-3" />
             </button>
@@ -72,7 +72,7 @@ export const ReminderPicker: React.FC<Props> = ({ value, onChange, inputSurface 
         <button
           type="button"
           onClick={() => add(Math.round(parseFloat(amount || "0") * unit))}
-          className="px-3 py-2 rounded-lg bg-[#3454d1]/10 hover:bg-[#3454d1] text-[#3454d1] hover:text-white font-bold flex items-center gap-1 shrink-0"
+          className="px-3 py-2 rounded-lg bg-acc/10 hover:bg-acc text-acc-ink hover:text-on-acc font-bold flex items-center gap-1 shrink-0"
         >
           <Plus className="w-3.5 h-3.5" /> Aviso
         </button>
@@ -84,7 +84,7 @@ export const ReminderPicker: React.FC<Props> = ({ value, onChange, inputSurface 
             key={p}
             type="button"
             onClick={() => add(p)}
-            className="text-[10px] px-2 py-0.5 rounded-full border border-slate-300 dark:border-slate-700 text-slate-400 hover:border-[#3454d1] hover:text-[#3454d1]"
+            className="text-[10px] px-2 py-0.5 rounded-full border border-slate-300 dark:border-slate-700 text-slate-400 hover:border-acc hover:text-acc-ink"
           >
             + {formatReminderOffset(p)}
           </button>

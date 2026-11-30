@@ -160,7 +160,7 @@ export const HomeView: React.FC<Props> = ({
               ))}
               {suggestion.exercises.length > 5 && <div className="og-foot og-l3">+{suggestion.exercises.length - 5} exercícios</div>}
             </div>
-            <button className="og-btn block glow mt-4" onClick={() => onStartSuggestion(suggestion)} disabled={suggestion.exercises.length === 0}>
+            <button className="og-btn full glow mt-4" onClick={() => onStartSuggestion(suggestion)} disabled={suggestion.exercises.length === 0}>
               <Play className="w-4 h-4" /> Começar treino
             </button>
           </div>

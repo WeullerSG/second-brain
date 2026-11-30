@@ -101,14 +101,14 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
   const [isDefault, setIsDefault] = useState(false);
 
   const cardSurface = darkMode
-    ? "bg-[#182235] border-slate-800 text-slate-100"
-    : "bg-white border-slate-200/90 text-[#283c50]";
+    ? "bg-surface border-slate-800 text-slate-100"
+    : "bg-white border-slate-200/90 text-label";
   const inputSurface = darkMode
-    ? "bg-[#0f172a] border-slate-700 text-slate-100 placeholder-slate-500"
-    : "bg-[#f8fafc] border-slate-200 text-[#283c50] placeholder-slate-400";
+    ? "bg-field border-slate-700 text-slate-100 placeholder-slate-500"
+    : "bg-field border-slate-200 text-label placeholder-slate-400";
   const subtleSurface = darkMode
     ? "bg-slate-900/70 border-slate-800"
-    : "bg-[#f8fafc] border-slate-200/80";
+    : "bg-field border-slate-200/80";
 
   const openCreateModal = (preset?: "workout" | "custom") => {
     setEditingAgentId(null);
@@ -246,7 +246,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
             <span className="text-xs text-slate-400 font-semibold">
               Agentes Configurados
             </span>
-            <Bot className="w-4 h-4 text-[#3454d1]" />
+            <Bot className="w-4 h-4 text-acc-ink" />
           </div>
           <div className="text-xl sm:text-2xl font-extrabold mt-1">
             {agents.length} Agentes
@@ -262,9 +262,9 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
             <span className="text-xs text-slate-400 font-semibold">
               Agente de Treinos IA
             </span>
-            <Dumbbell className="w-4 h-4 text-[#17c666]" />
+            <Dumbbell className="w-4 h-4 text-ok-ink" />
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold text-[#17c666] mt-1 truncate">
+          <div className="text-xl sm:text-2xl font-extrabold text-ok-ink mt-1 truncate">
             {workoutAgentsCount} Coach{workoutAgentsCount > 1 ? "es" : ""}
           </div>
           <div className="text-[11px] text-slate-400 mt-0.5">
@@ -277,9 +277,9 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
             <span className="text-xs text-slate-400 font-semibold">
               Agente Padrão do Chat
             </span>
-            <Star className="w-4 h-4 text-[#ffa21d]" />
+            <Star className="w-4 h-4 text-warn-ink" />
           </div>
-          <div className="text-base sm:text-lg font-extrabold text-[#3454d1] mt-1 truncate">
+          <div className="text-base sm:text-lg font-extrabold text-acc-ink mt-1 truncate">
             {defaultAgent?.name || "Second Brain"}
           </div>
           <div className="text-[11px] text-slate-400 mt-0.5 truncate">
@@ -292,9 +292,9 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
             <span className="text-xs text-slate-400 font-semibold">
               Tools Disponíveis
             </span>
-            <Wrench className="w-4 h-4 text-[#3dc7be]" />
+            <Wrench className="w-4 h-4 text-info-ink" />
           </div>
-          <div className="text-xl sm:text-2xl font-extrabold text-[#3dc7be] mt-1">
+          <div className="text-xl sm:text-2xl font-extrabold text-info-ink mt-1">
             {availableTools.length} Tools
           </div>
           <div className="text-[11px] text-slate-400 mt-0.5">
@@ -321,7 +321,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
               onClick={() => setCategoryFilter(tab.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
                 categoryFilter === tab.id
-                  ? "bg-[#3454d1] text-white shadow-xs"
+                  ? "bg-acc text-on-acc shadow-xs"
                   : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
               }`}
             >
@@ -345,7 +345,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
 
           <button
             onClick={() => openCreateModal("workout")}
-            className="px-3.5 py-2 rounded-lg bg-[#17c666] hover:brightness-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs"
+            className="px-3.5 py-2 rounded-lg bg-ok hover:brightness-95 text-on-acc text-xs font-bold flex items-center gap-1.5 shadow-xs"
           >
             <Dumbbell className="w-3.5 h-3.5" />
             + Novo Agente de Treino
@@ -353,7 +353,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
 
           <button
             onClick={() => openCreateModal("custom")}
-            className="px-3.5 py-2 rounded-lg bg-[#3454d1] hover:bg-[#2945b8] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs"
+            className="px-3.5 py-2 rounded-lg bg-acc hover:bg-acc/90 text-on-acc text-xs font-bold flex items-center gap-1.5 shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" />
             Criar Agente IA
@@ -473,7 +473,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                     title={c.label}
                     className={`w-7 h-7 rounded-full border-2 transition-transform ${
                       accentColor === c.value
-                        ? "scale-110 border-white ring-2 ring-[#3454d1]"
+                        ? "scale-110 border-white ring-2 ring-acc"
                         : "border-transparent opacity-80 hover:opacity-100"
                     }`}
                     style={{ backgroundColor: c.value }}
@@ -546,7 +546,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                       "upsert_schedule_notification",
                     ])
                   }
-                  className="text-[11px] font-bold text-[#17c666] hover:underline"
+                  className="text-[11px] font-bold text-ok-ink hover:underline"
                 >
                   Kit Treinos SmartWorkout
                 </button>
@@ -556,7 +556,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                   onClick={() =>
                     setToolsEnabled(availableTools.map((t) => t.name))
                   }
-                  className="text-[11px] font-bold text-[#3454d1] hover:underline"
+                  className="text-[11px] font-bold text-acc-ink hover:underline"
                 >
                   Marcar Todas
                 </button>
@@ -579,7 +579,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                     key={tool.name}
                     className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer text-xs transition-all ${
                       checked
-                        ? "border-[#3454d1] bg-[#3454d1]/10"
+                        ? "border-acc bg-acc/10"
                         : subtleSurface
                     }`}
                   >
@@ -587,13 +587,13 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleTool(tool.name)}
-                      className="mt-0.5 rounded text-[#3454d1]"
+                      className="mt-0.5 rounded text-acc-ink"
                     />
                     <div className="min-w-0">
                       <div className="font-bold text-xs truncate">
                         {tool.label}
                       </div>
-                      <div className="text-[10px] font-mono text-[#3454d1]">
+                      <div className="text-[10px] font-mono text-acc-ink">
                         {tool.name}()
                       </div>
                       <div className="text-[11px] text-slate-400 line-clamp-2 mt-0.5">
@@ -627,7 +627,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                 type="checkbox"
                 checked={isDefault}
                 onChange={(e) => setIsDefault(e.target.checked)}
-                className="rounded text-[#3454d1]"
+                className="rounded text-acc-ink"
               />
               <span>Definir como Agente Padrão ao abrir o Chat</span>
             </label>
@@ -643,7 +643,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 rounded-lg bg-[#3454d1] hover:bg-[#2945b8] text-white text-xs font-bold disabled:opacity-50"
+                className="px-5 py-2 rounded-lg bg-acc hover:bg-acc/90 text-on-acc text-xs font-bold disabled:opacity-50"
               >
                 {saving
                   ? "Salvando..."
@@ -681,15 +681,15 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                         {agent.name}
                       </h3>
                       {agent.is_default && (
-                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#ffa21d]/15 text-[#ffa21d] flex items-center gap-1">
+                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-warn/15 text-warn-ink flex items-center gap-1">
                           <Star className="w-3 h-3 fill-current" /> Padrão
                         </span>
                       )}
                       <span
                         className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
                           agent.category === "treino"
-                            ? "bg-[#17c666]/15 text-[#17c666]"
-                            : "bg-[#3454d1]/10 text-[#3454d1]"
+                            ? "bg-ok/15 text-ok-ink"
+                            : "bg-acc/10 text-acc-ink"
                         }`}
                       >
                         {agent.category}
@@ -705,7 +705,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                   <button
                     onClick={() => openEditModal(agent)}
                     title="Editar instruções e tools do agente"
-                    className="p-2 rounded-lg text-slate-400 hover:text-[#3454d1] hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="p-2 rounded-lg text-slate-400 hover:text-acc-ink hover:bg-slate-100 dark:hover:bg-slate-800"
                   >
                     <Edit3 className="w-4 h-4" />
                   </button>
@@ -722,7 +722,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                         await onRefresh();
                       }}
                       title="Excluir agente"
-                      className="p-2 rounded-lg text-slate-400 hover:text-[#ea4d4d] hover:bg-slate-100 dark:hover:bg-slate-800"
+                      className="p-2 rounded-lg text-slate-400 hover:text-danger-ink hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -739,7 +739,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
               <div className={`rounded-xl border p-3 space-y-1 ${subtleSurface}`}>
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   <span>System Prompt (Instruções)</span>
-                  <span className="font-mono text-[#3454d1]">
+                  <span className="font-mono text-acc-ink">
                     {agent.model || "Modelo Padrão"}
                   </span>
                 </div>
@@ -751,7 +751,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
               {/* Tools Badges */}
               <div className="space-y-1.5">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                  <Wrench className="w-3 h-3 text-[#3454d1]" />
+                  <Wrench className="w-3 h-3 text-acc-ink" />
                   {agent.tools_enabled?.length || 0} Ferramentas Conectadas:
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -764,7 +764,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                     </span>
                   ))}
                   {(agent.tools_enabled?.length || 0) > 6 && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#3454d1]/10 text-[#3454d1]">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-acc/10 text-acc-ink">
                       +{(agent.tools_enabled?.length || 0) - 6} mais
                     </span>
                   )}
@@ -782,7 +782,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                       <button
                         key={idx}
                         onClick={() => onSelectAgentForChat(agent, qp)}
-                        className={`text-left text-[11px] px-2.5 py-1.5 rounded-lg border transition-all hover:border-[#3454d1] truncate max-w-full ${subtleSurface}`}
+                        className={`text-left text-[11px] px-2.5 py-1.5 rounded-lg border transition-all hover:border-acc truncate max-w-full ${subtleSurface}`}
                       >
                         ✨ {qp}
                       </button>
@@ -801,9 +801,9 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                       await api.updateAgent(agent.id, { is_default: true });
                       await onRefresh();
                     }}
-                    className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-[#ffa21d] text-slate-500 dark:text-slate-300 flex items-center gap-1"
+                    className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-warn text-slate-500 dark:text-slate-300 flex items-center gap-1"
                   >
-                    <Star className="w-3.5 h-3.5 text-[#ffa21d]" />
+                    <Star className="w-3.5 h-3.5 text-warn-ink" />
                     Tornar Padrão
                   </button>
                 )}
@@ -815,7 +815,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                   }}
                   className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg border flex items-center gap-1 ${
                     agent.enabled
-                      ? "border-[#17c666]/30 bg-[#17c666]/10 text-[#17c666]"
+                      ? "border-ok/30 bg-ok/10 text-ok-ink"
                       : "border-slate-300 dark:border-slate-700 text-slate-400"
                   }`}
                 >
@@ -828,7 +828,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
                 {agent.category === "treino" && (
                   <button
                     onClick={() => onOpenWorkoutGenerator(agent)}
-                    className="px-3 py-1.5 rounded-lg bg-[#17c666] hover:brightness-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs"
+                    className="px-3 py-1.5 rounded-lg bg-ok hover:brightness-95 text-on-acc text-xs font-bold flex items-center gap-1.5 shadow-xs"
                   >
                     <Dumbbell className="w-3.5 h-3.5" />
                     Criar Treino
@@ -837,7 +837,7 @@ export const AgentsSection: React.FC<AgentsSectionProps> = ({
 
                 <button
                   onClick={() => onSelectAgentForChat(agent)}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#3454d1] hover:bg-[#2945b8] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs"
+                  className="px-3.5 py-1.5 rounded-lg bg-acc hover:bg-acc/90 text-on-acc text-xs font-bold flex items-center gap-1.5 shadow-xs"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
                   Conversar

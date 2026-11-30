@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { BarChart3, ChevronRight } from "lucide-react";
 import { api } from "../../api";
 import type { ExerciseProgress, WorkoutSession, WorkoutStats, WorkoutsSummary } from "../../types";
+import { BodyHeat } from "./BodyMap";
+import { GROUP_MUSCLES } from "./muscles";
 import { Bars, HBar, Heatmap, LineChart } from "./charts";
 import { Empty, MUSCLE_COLOR, MuscleDot, SectionHeader, Stat, fmtKg, fmtNum, formatDay, relativeDay } from "./shared";
 
@@ -189,6 +191,16 @@ export const StatsView: React.FC<{
           <SectionHeader title="Recuperação" />
           <div className="px-4">
             <div className="og-card">
+              <BodyHeat
+                label="Recuperação de cada músculo no corpo"
+                fills={stats.recovery.flatMap((r) =>
+                  (GROUP_MUSCLES[r.muscle_group] || []).map((m): [string, string] => [
+                    m,
+                    r.status === "recuperado" ? "var(--green)" : r.status === "recuperando" ? "var(--orange)" : "var(--red)",
+                  ])
+                )}
+              />
+              <div className="og-hair my-3" />
               {stats.recovery.map((r) => {
                 const color = r.status === "recuperado" ? "var(--green)" : r.status === "recuperando" ? "var(--orange)" : "var(--red)";
                 return (

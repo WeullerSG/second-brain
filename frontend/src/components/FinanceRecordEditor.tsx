@@ -89,7 +89,7 @@ export const FinanceRecordEditor: React.FC<Props> = ({ record, inputSurface, onS
         <button type="button" onClick={onCancel} className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-slate-200">
           Cancelar
         </button>
-        <button type="submit" disabled={saving} className="px-4 py-1.5 rounded-lg bg-[#17c666] text-white text-xs font-bold disabled:opacity-50">
+        <button type="submit" disabled={saving} className="px-4 py-1.5 rounded-lg bg-ok text-on-acc text-xs font-bold disabled:opacity-50">
           {saving ? "Salvando..." : "Salvar"}
         </button>
       </div>

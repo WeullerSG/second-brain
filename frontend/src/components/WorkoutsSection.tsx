@@ -10,6 +10,7 @@ import { PlansView } from "./workouts/PlansView";
 import { StatsView } from "./workouts/StatsView";
 import { BodyView } from "./workouts/BodyView";
 import { LibraryView } from "./workouts/LibraryView";
+import { BodyMapDefs } from "./workouts/BodyMap";
 import { SessionSheet } from "./workouts/SessionSheet";
 import { formatDay, localIso } from "./workouts/shared";
 import { seedsFromPlan, seedsFromSession, seedsFromSuggestion, useLiveWorkout } from "./workouts/useLiveWorkout";
@@ -118,6 +119,7 @@ export const WorkoutsSection: React.FC<WorkoutsSectionProps> = ({
 
   return (
     <div className="og w-full" data-theme={darkMode ? "dark" : "light"}>
+      <BodyMapDefs />
       <div className="max-w-[760px] mx-auto">
         {tab !== "live" && (
           <header className="px-4 pt-5">

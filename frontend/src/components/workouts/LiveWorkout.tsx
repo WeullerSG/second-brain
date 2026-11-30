@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { ArrowDownRight, Check, ChevronRight, Clock, Link2, MoreHorizontal, Plus, Search, Timer, Trash2, Trophy, Unlink, X } from "lucide-react";
 import { api } from "../../api";
 import type { NewPersonalRecord, WorkoutExercise } from "../../types";
-import { ExerciseAnimation } from "../ExerciseAnimation";
+import { MuscleThumb } from "./BodyMap";
 import { Empty, MuscleDot, Sheet, epley, fmtClock, fmtKg, fmtNum, localIso } from "./shared";
 import {
   isCardio,
@@ -194,7 +194,7 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <input
-              className="og-title2 bg-transparent outline-none w-full truncate"
+              className="og-title3 bg-transparent outline-none w-full truncate"
               value={workout.title}
               onChange={(e) => live.update((w) => ({ ...w, title: e.target.value }))}
               aria-label="Nome do treino"
@@ -256,10 +256,9 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
                 </div>
               )}
               <div className="flex items-start gap-3">
-                <ExerciseAnimation
-                  images={lib?.image_urls}
-                  alt={ex.exercise_name}
-                  className="w-12 h-12 rounded-[10px] shrink-0"
+                <MuscleThumb
+                  exercise={lib || { name: ex.exercise_name, muscle_group: ex.muscle_group }}
+                  className="w-12 h-12 rounded-[10px]"
                   onClick={lib ? () => onOpenDetail(lib.id) : undefined}
                 />
                 <div className="min-w-0 flex-1">
@@ -335,7 +334,7 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
                     </div>
                   ) : null}
                   <button
-                    className="og-btn danger sm block"
+                    className="og-btn danger sm full"
                     onClick={() => {
                       unlink(ex);
                       live.update((w) => ({ ...w, exercises: w.exercises.filter((x) => x.key !== ex.key) }));
@@ -352,10 +351,10 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
                   {pre?.last_date && (
                     <div className={pre.progression === "subir" ? "og-acc" : "og-l2"}>
                       {pre.progression === "subir" ? "↑ " : ""}
-                      {pre.reason}
+                      {pre.reason.replace(/(\d)\.(\d)/g, "$1,$2")}
                     </div>
                   )}
-                  {ex.hint && <div className="og-l2">{ex.hint}</div>}
+                  {ex.hint && !pre?.last_date && <div className="og-l2">{ex.hint}</div>}
                 </div>
               )}
 
@@ -408,7 +407,7 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
                           onClick={() => prev && setField(ex, s.id, { weight: prev.weight_kg, reps: prev.reps })}
                           title={prev ? "Usar o que fez da última vez" : undefined}
                         >
-                          {prev ? (cardio ? `${prev.reps} min` : `${prev.weight_kg}×${prev.reps}`) : "—"}
+                          {prev ? (cardio ? `${prev.reps} min` : `${prev.weight_kg.toLocaleString("pt-BR")}×${prev.reps}`) : "—"}
                         </button>
                       )}
                       {cardio ? (
@@ -478,7 +477,7 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
           );
         })}
 
-        <button className="og-btn tint block" onClick={() => setShowAdd(true)}>
+        <button className="og-btn tint full" onClick={() => setShowAdd(true)}>
           <Plus className="w-4 h-4" /> Adicionar exercício
         </button>
 
@@ -578,7 +577,7 @@ export const AddExerciseSheet: React.FC<{
       onClose={onClose}
       footer={
         <button
-          className="og-btn block"
+          className="og-btn full"
           disabled={picked.length === 0}
           onClick={() => onPick(exercises.filter((e) => picked.includes(e.id)))}
         >
@@ -610,7 +609,7 @@ export const AddExerciseSheet: React.FC<{
               className="og-row has-thumb"
               onClick={() => setPicked((p) => (on ? p.filter((id) => id !== ex.id) : [...p, ex.id]))}
             >
-              <ExerciseAnimation images={ex.image_urls} alt={ex.name} className="w-11 h-11 rounded-[9px] shrink-0" intervalMs={1400} />
+              <MuscleThumb exercise={ex} />
               <div className="min-w-0 flex-1">
                 <div className="og-subhead truncate">{ex.name}</div>
                 <div className="og-cap og-l2 flex items-center gap-1.5">
@@ -702,7 +701,7 @@ const FinishSheet: React.FC<{
             </div>
           </>
         )}
-        <button className="og-btn block mt-5" onClick={onDone}>
+        <button className="og-btn full mt-5" onClick={onDone}>
           Concluir
         </button>
       </Sheet>
@@ -764,7 +763,7 @@ const FinishSheet: React.FC<{
             </p>
           )}
           {error && <p className="og-foot og-red mt-3">{error}</p>}
-          <button className="og-btn block mt-5 glow" disabled={saving} onClick={save}>
+          <button className="og-btn full mt-5 glow" disabled={saving} onClick={save}>
             {saving ? "Salvando..." : "Salvar no diário"}
           </button>
         </>

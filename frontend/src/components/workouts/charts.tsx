@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { formatDay, localIso, parseIso } from "./shared";
 
 /** Linha simples em SVG com pontos tocáveis e linha de meta opcional. */
@@ -10,7 +10,16 @@ export const LineChart: React.FC<{
   color?: string;
 }> = ({ points, goal, unit = "kg", height = 180, color = "var(--acc)" }) => {
   const [active, setActive] = useState<number | null>(null);
-  const W = 600;
+  const boxRef = useRef<HTMLDivElement>(null);
+  const gradId = useId();
+  const [W, setW] = useState(320);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setW(Math.max(200, Math.round(entry.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const H = height;
   const pad = { l: 36, r: 12, t: 14, b: 22 };
 
@@ -29,19 +38,19 @@ export const LineChart: React.FC<{
     const x = (i: number) => pad.l + (points.length <= 1 ? (W - pad.l - pad.r) / 2 : (i / (points.length - 1)) * (W - pad.l - pad.r));
     const y = (v: number) => pad.t + (1 - (v - min) / (max - min)) * (H - pad.t - pad.b);
     const ticks = [min + (max - min) * 0.15, (min + max) / 2, max - (max - min) * 0.15];
-    return { x, y, ticks };
-  }, [points, goal, H]);
+    return { x, y, ticks, small: max - min < 8 };
+  }, [points, goal, H, W]);
 
   if (points.length === 0) return null;
   const path = points.map((p, i) => `${i ? "L" : "M"}${geo.x(i).toFixed(1)},${geo.y(p.y).toFixed(1)}`).join(" ");
   const area = `${path} L${geo.x(points.length - 1).toFixed(1)},${H - pad.b} L${geo.x(0).toFixed(1)},${H - pad.b} Z`;
   const shown = active ?? points.length - 1;
   const ap = points[shown];
-  const labelEvery = Math.max(1, Math.ceil(points.length / 5));
+  const labelEvery = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor(W / 85))));
 
   return (
-    <div>
-      <div className="flex items-baseline justify-between mb-1 px-1">
+    <div ref={boxRef}>
+      <div className="flex items-baseline justify-between gap-2 mb-1">
         <span className="og-title2 og-num">
           {ap.y.toLocaleString("pt-BR")} <span className="og-subhead og-l2">{unit}</span>
         </span>
@@ -51,12 +60,11 @@ export const LineChart: React.FC<{
         viewBox={`0 0 ${W} ${H}`}
         width="100%"
         height={H}
-        preserveAspectRatio="none"
         style={{ overflow: "visible", touchAction: "pan-y" }}
         onMouseLeave={() => setActive(null)}
       >
         <defs>
-          <linearGradient id="og-area" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={color} stopOpacity="0.28" />
             <stop offset="100%" stopColor={color} stopOpacity="0" />
           </linearGradient>
@@ -65,7 +73,7 @@ export const LineChart: React.FC<{
           <g key={i}>
             <line x1={pad.l} x2={W - pad.r} y1={geo.y(t)} y2={geo.y(t)} stroke="var(--sep)" strokeWidth="0.5" />
             <text x={pad.l - 6} y={geo.y(t) + 4} textAnchor="end" fontSize="11" fill="var(--label-3)">
-              {Math.round(t)}
+              {geo.small ? t.toFixed(1).replace(".", ",") : Math.round(t)}
             </text>
           </g>
         ))}
@@ -81,11 +89,11 @@ export const LineChart: React.FC<{
               strokeDasharray="5 5"
             />
             <text x={W - pad.r} y={geo.y(goal) - 5} textAnchor="end" fontSize="11" fill="var(--orange)">
-              meta {goal}
+              meta {goal.toLocaleString("pt-BR")}
             </text>
           </g>
         )}
-        <path d={area} fill="url(#og-area)" />
+        <path d={area} fill={`url(#${gradId})`} />
         <path d={path} fill="none" stroke={color} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         {points.map((p, i) => (
           <g key={i}>
@@ -100,7 +108,7 @@ export const LineChart: React.FC<{
               onClick={() => setActive(i)}
             />
             {i % labelEvery === 0 && (
-              <text x={geo.x(i)} y={H - 4} textAnchor="middle" fontSize="10.5" fill="var(--label-3)">
+              <text x={geo.x(i)} y={H - 4} textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"} fontSize="10.5" fill="var(--label-3)">
                 {formatDay(p.x)}
               </text>
             )}
@@ -187,17 +195,17 @@ export const Heatmap: React.FC<{ values: Record<string, number>; weeks?: number 
 
   return (
     <div>
-      <div className="flex gap-[3px] overflow-x-auto no-scrollbar" style={{ direction: "rtl" }}>
-        {[...cols].reverse().map((col, ci) => (
-          <div key={ci} className="flex flex-col gap-[3px]" style={{ direction: "ltr" }}>
+      <div className="grid gap-[2px] sm:gap-[3px]" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }}>
+        {cols.map((col, ci) => (
+          <div key={ci} className="flex flex-col gap-[2px] sm:gap-[3px]">
             {col.map((c) => (
               <span
                 key={c.iso}
                 title={`${formatDay(c.iso, { day: "2-digit", month: "short", year: "numeric" })}: ${c.v ? `${c.v} séries` : "sem treino"}`}
                 style={{
-                  width: 13,
-                  height: 13,
-                  borderRadius: 3.5,
+                  width: "100%",
+                  aspectRatio: "1",
+                  borderRadius: 3,
                   background: c.future ? "transparent" : fill[level(c.v)],
                   display: "block",
                 }}
@@ -206,7 +214,7 @@ export const Heatmap: React.FC<{ values: Record<string, number>; weeks?: number 
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-between og-cap og-l2 mt-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 og-cap og-l2 mt-3">
         <span>{active} dias treinados em {weeks} semanas</span>
         <span className="flex items-center gap-1">
           menos

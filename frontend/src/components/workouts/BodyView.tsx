@@ -111,18 +111,18 @@ export const BodyView: React.FC = () => {
             <div className="og-hair my-3.5" />
             <div className="grid grid-cols-3 gap-3">
               <Stat
-                value={delta30 == null ? "—" : `${delta30 > 0 ? "+" : ""}${delta30.toFixed(1)}`}
+                value={delta30 == null ? "—" : `${delta30 > 0 ? "+" : ""}${delta30.toFixed(1).replace(".", ",")}`}
                 label="kg em 30 dias"
                 color={delta30 == null || delta30 === 0 ? undefined : goal.target_weight_kg && latest.weight_kg! > goal.target_weight_kg === delta30 < 0 ? "var(--green)" : undefined}
               />
               <button type="button" className="text-left" onClick={() => setEditingGoal(true)}>
                 <Stat
-                  value={goal.target_weight_kg ? `${goal.target_weight_kg}` : "Definir"}
-                  label={toGoal != null ? `meta · faltam ${Math.abs(toGoal).toFixed(1)} kg` : "meta de peso"}
+                  value={goal.target_weight_kg ? goal.target_weight_kg.toLocaleString("pt-BR") : "Definir"}
+                  label={toGoal != null ? `meta (faltam ${Math.abs(toGoal).toFixed(1).replace(".", ",")} kg)` : "meta de peso"}
                   color={goal.target_weight_kg ? undefined : "var(--acc-ink)"}
                 />
               </button>
-              <Stat value={bmi ? bmi.toFixed(1) : "—"} label={bmi ? "IMC" : "IMC (informe altura)"} />
+              <Stat value={bmi ? bmi.toFixed(1).replace(".", ",") : "—"} label={bmi ? "IMC" : "IMC (informe altura)"} />
             </div>
           </div>
         )}
@@ -178,7 +178,7 @@ export const BodyView: React.FC = () => {
                     {diff != null && (
                       <span className="og-foot og-num" style={{ color: diff === 0 ? "var(--label-2)" : good ? "var(--green)" : "var(--orange)" }}>
                         {diff > 0 ? "+" : ""}
-                        {diff.toFixed(1)}
+                        {diff.toFixed(1).replace(".", ",")}
                       </span>
                     )}
                     <span className="og-subhead og-semibold og-num" style={{ minWidth: 70, textAlign: "right" }}>
@@ -334,7 +334,7 @@ const CheckInSheet: React.FC<{
             ))}
           </div>
         ) : (
-          <button className="og-btn tint block" onClick={() => setShowMeasures(true)}>
+          <button className="og-btn tint full" onClick={() => setShowMeasures(true)}>
             <Ruler className="w-4 h-4" /> Adicionar medidas
           </button>
         )}
@@ -356,7 +356,7 @@ const GoalSheet: React.FC<{ goal: BodyGoal; onClose: () => void; onSaved: (g: Bo
       onClose={onClose}
       footer={
         <button
-          className="og-btn block"
+          className="og-btn full"
           disabled={saving}
           onClick={async () => {
             setSaving(true);

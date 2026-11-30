@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, Link2, Play, Plus, Settings2, Sparkles, Trash2,
 import { api } from "../../api";
 import type { AgentProfile, WorkoutExercise, WorkoutPlan, WorkoutPlanExerciseItem, WorkoutsSummary } from "../../types";
 import { Markdown } from "../Markdown";
-import { ExerciseAnimation } from "../ExerciseAnimation";
+import { MuscleThumb } from "./BodyMap";
 import { AddExerciseSheet } from "./LiveWorkout";
 import { Empty, MuscleDot, SectionHeader, Sheet, WEEK_DAYS } from "./shared";
 
@@ -162,11 +162,9 @@ export const PlansView: React.FC<Props> = ({
                 const lib = imagesFor(pe);
                 return (
                   <div key={i} className="og-row has-thumb" style={{ padding: "8px 12px" }}>
-                    <ExerciseAnimation
-                      images={lib?.image_urls}
-                      alt={pe.exercise_name}
-                      className="w-10 h-10 rounded-[8px] shrink-0"
-                      intervalMs={1400}
+                    <MuscleThumb
+                      exercise={lib || { name: pe.exercise_name, muscle_group: pe.muscle_group }}
+                      className="w-10 h-10 rounded-[8px]"
                       onClick={lib ? () => onOpenDetail(lib.id) : undefined}
                     />
                     <div className="min-w-0 flex-1">
@@ -251,12 +249,12 @@ export const PlansView: React.FC<Props> = ({
               </div>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <label className="flex items-center gap-2 og-subhead">
+              <label className="flex items-center gap-2 og-subhead shrink-0">
                 <input type="checkbox" checked={routineCardio} onChange={(e) => setRoutineCardio(e.target.checked)} className="w-5 h-5 accent-[var(--acc)]" />
-                Incluir cardio
+                Cardio
               </label>
               {routineCardio && (
-                <div className="og-seg" style={{ width: 220 }}>
+                <div className="og-seg flex-1" style={{ maxWidth: 260 }}>
                   {[10, 15, 20, 30].map((m) => (
                     <button key={m} className={routineCardioMinutes === m ? "on" : ""} onClick={() => setRoutineCardioMinutes(m)}>
                       {m}′
@@ -265,7 +263,7 @@ export const PlansView: React.FC<Props> = ({
                 </div>
               )}
             </div>
-            <button className="og-btn block" disabled={savingRoutine} onClick={generateRoutine}>
+            <button className="og-btn full" disabled={savingRoutine} onClick={generateRoutine}>
               <Sparkles className="w-4 h-4" /> {savingRoutine ? "Gerando..." : routine.length ? "Gerar nova rotina" : "Gerar rotina"}
             </button>
             <p className="og-cap og-l2">O app monta uma ficha por dia, e a sugestão do Início passa a seguir essa rotina.</p>
@@ -502,7 +500,7 @@ const ManualPlanSheet: React.FC<{ exercises: WorkoutExercise[]; onClose: () => v
       title="Nova ficha"
       onClose={onClose}
       footer={
-        <button className="og-btn block" disabled={saving || !title.trim() || items.length === 0} onClick={save}>
+        <button className="og-btn full" disabled={saving || !title.trim() || items.length === 0} onClick={save}>
           {saving ? "Salvando..." : `Salvar ficha (${items.length})`}
         </button>
       }
@@ -593,7 +591,7 @@ const ManualPlanSheet: React.FC<{ exercises: WorkoutExercise[]; onClose: () => v
             ))}
           </div>
         )}
-        <button className="og-btn tint block" onClick={() => setPicking(true)}>
+        <button className="og-btn tint full" onClick={() => setPicking(true)}>
           <Plus className="w-4 h-4" /> Adicionar exercícios
         </button>
       </div>

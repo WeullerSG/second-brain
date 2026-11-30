@@ -64,14 +64,14 @@ export const AgendaNotificationsView: React.FC<
   const [aiSchedulePrompt, setAiSchedulePrompt] = useState("");
 
   const cardSurface = darkMode
-    ? "bg-[#182235] border-slate-800 text-slate-100"
-    : "bg-white border-slate-200/90 text-[#283c50]";
+    ? "bg-surface border-slate-800 text-slate-100"
+    : "bg-white border-slate-200/90 text-label";
   const subtleSurface = darkMode
     ? "bg-slate-900/70 border-slate-800"
-    : "bg-[#f8fafc] border-slate-200/80";
+    : "bg-field border-slate-200/80";
   const inputSurface = darkMode
-    ? "bg-[#0f172a] border-slate-700 text-slate-100 placeholder-slate-500"
-    : "bg-[#f8fafc] border-slate-200 text-[#283c50] placeholder-slate-400";
+    ? "bg-field border-slate-700 text-slate-100 placeholder-slate-500"
+    : "bg-field border-slate-200 text-label placeholder-slate-400";
 
   const toggleDay = (code: string) => {
     setSelectedDays((prev) =>
@@ -124,7 +124,7 @@ export const AgendaNotificationsView: React.FC<
         className={`duralux-card rounded-xl border p-4 sm:p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 sm:gap-4 ${cardSurface}`}
       >
         <div className="flex items-start sm:items-center gap-3.5">
-          <div className="hidden sm:flex w-12 h-12 rounded-xl bg-[#3454d1]/10 text-[#3454d1] items-center justify-center shrink-0">
+          <div className="hidden sm:flex w-12 h-12 rounded-xl bg-acc/10 text-acc-ink items-center justify-center shrink-0">
             <BellRing className="w-6 h-6" />
           </div>
           <div>
@@ -135,8 +135,8 @@ export const AgendaNotificationsView: React.FC<
               <span
                 className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
                   permissionStatus === "granted"
-                    ? "bg-[#17c666]/15 text-[#17c666]"
-                    : "bg-[#ffa21d]/15 text-[#ffa21d]"
+                    ? "bg-ok/15 text-ok-ink"
+                    : "bg-warn/15 text-warn-ink"
                 }`}
               >
                 {permissionStatus === "granted"
@@ -154,7 +154,7 @@ export const AgendaNotificationsView: React.FC<
           {permissionStatus !== "granted" && (
             <button
               onClick={onRequestPermission}
-              className="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 rounded-lg bg-[#17c666] hover:brightness-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              className="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 rounded-lg bg-ok hover:brightness-95 text-on-acc text-xs font-bold flex items-center gap-1.5 shadow-sm"
             >
               <Bell className="w-3.5 h-3.5 shrink-0" />
               Permitir Notificações no Dispositivo
@@ -163,7 +163,7 @@ export const AgendaNotificationsView: React.FC<
 
           <button
             onClick={() => onTriggerTestNotification()}
-            className="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 rounded-lg bg-[#3454d1] hover:bg-[#2945b8] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
+            className="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 rounded-lg bg-acc hover:bg-acc/90 text-on-acc text-xs font-bold flex items-center gap-1.5 shadow-sm"
           >
             <Volume2 className="w-3.5 h-3.5 shrink-0" />
             Testar Disparo de Notificação Agora
@@ -175,7 +175,7 @@ export const AgendaNotificationsView: React.FC<
       <div className={`duralux-card rounded-xl border p-4 sm:p-5 space-y-3 ${cardSurface}`}>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#3454d1]" />
+            <Sparkles className="w-4 h-4 text-acc-ink" />
             <h3 className="font-bold text-sm">
               Agendar Falando com o Agente
             </h3>
@@ -195,7 +195,7 @@ export const AgendaNotificationsView: React.FC<
             <button
               key={example}
               onClick={() => onSendAICommand(example)}
-              className={`text-xs px-3 py-1.5 rounded-full border transition-colors hover:border-[#3454d1] shrink-0 max-w-[260px] sm:max-w-none truncate sm:whitespace-normal text-left ${subtleSurface}`}
+              className={`text-xs px-3 py-1.5 rounded-full border transition-colors hover:border-acc shrink-0 max-w-[260px] sm:max-w-none truncate sm:whitespace-normal text-left ${subtleSurface}`}
             >
               "{example}"
             </button>
@@ -216,11 +216,11 @@ export const AgendaNotificationsView: React.FC<
             value={aiSchedulePrompt}
             onChange={(e) => setAiSchedulePrompt(e.target.value)}
             placeholder="Ex: 'Tenho entrevista amanhã às 14h, me avise 1 dia antes'"
-            className={`flex-1 min-w-0 rounded-lg px-3.5 py-2 text-xs border focus:outline-none focus:border-[#3454d1] ${inputSurface}`}
+            className={`flex-1 min-w-0 rounded-lg px-3.5 py-2 text-xs border focus:outline-none focus:border-acc ${inputSurface}`}
           />
           <button
             type="submit"
-            className="bg-[#3454d1] hover:bg-[#2945b8] text-white px-4 py-2.5 sm:py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shrink-0"
+            className="bg-acc hover:bg-acc/90 text-on-acc px-4 py-2.5 sm:py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shrink-0"
           >
             <Send className="w-3.5 h-3.5" />
             Agendar com IA
@@ -233,7 +233,7 @@ export const AgendaNotificationsView: React.FC<
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-bold text-[15px] flex items-center gap-2">
-              <GraduationCap className="w-4 h-4 text-[#3454d1]" />
+              <GraduationCap className="w-4 h-4 text-acc-ink" />
               Grade Semanal de Aulas (Notificação Automática por Dia da Semana)
             </h3>
             <p className="text-xs text-slate-400">
@@ -265,7 +265,7 @@ export const AgendaNotificationsView: React.FC<
               >
                 <div>
                   <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-200 dark:border-slate-800">
-                    <span className="font-extrabold text-xs text-[#3454d1]">
+                    <span className="font-extrabold text-xs text-acc-ink">
                       {day.short}
                     </span>
                     <span className="text-[10px] text-slate-400 font-medium">
@@ -287,7 +287,7 @@ export const AgendaNotificationsView: React.FC<
                           <div className="font-bold text-xs leading-snug">
                             {cls.title}
                           </div>
-                          <div className="flex items-center justify-between text-[11px] text-[#3454d1] font-semibold">
+                          <div className="flex items-center justify-between text-[11px] text-acc-ink font-semibold">
                             <span className="flex items-center gap-1">
                               <Clock className="w-3 h-3" /> {cls.notify_time}
                             </span>
@@ -317,7 +317,7 @@ export const AgendaNotificationsView: React.FC<
         {/* Coluna 1 (5 cols): Formulário Manual de Nova Notificação / Aula / Entrevista */}
         <div className={`lg:col-span-5 duralux-card rounded-xl border p-4 sm:p-6 space-y-4 ${cardSurface}`}>
           <h3 className="font-bold text-[15px] flex items-center gap-2">
-            <Plus className="w-4 h-4 text-[#3454d1]" />
+            <Plus className="w-4 h-4 text-acc-ink" />
             Novo Lembrete, Aula ou Entrevista
           </h3>
 
@@ -391,7 +391,7 @@ export const AgendaNotificationsView: React.FC<
                         onClick={() => toggleDay(d.code)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
                           active
-                            ? "bg-[#3454d1] border-[#3454d1] text-white"
+                            ? "bg-acc border-acc text-on-acc"
                             : subtleSurface
                         }`}
                       >
@@ -464,7 +464,7 @@ export const AgendaNotificationsView: React.FC<
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-lg bg-[#3454d1] hover:bg-[#2945b8] text-white font-bold text-xs shadow-sm transition-colors"
+              className="w-full py-2.5 rounded-lg bg-acc hover:bg-acc/90 text-on-acc font-bold text-xs shadow-sm transition-colors"
             >
               Salvar Agendamento de Notificação
             </button>
@@ -476,7 +476,7 @@ export const AgendaNotificationsView: React.FC<
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-bold text-[15px] flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-[#17c666]" />
+                <Calendar className="w-4 h-4 text-ok-ink" />
                 Entrevistas, Aulas & Alertas Programados ({schedules.length})
               </h3>
               <p className="text-xs text-slate-400">
@@ -496,16 +496,16 @@ export const AgendaNotificationsView: React.FC<
                     <span
                       className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
                         item.category === "entrevista"
-                          ? "bg-[#ffa21d]/15 text-[#ffa21d]"
+                          ? "bg-warn/15 text-warn-ink"
                           : item.category === "aula"
-                          ? "bg-[#3454d1]/15 text-[#3454d1]"
-                          : "bg-[#17c666]/15 text-[#17c666]"
+                          ? "bg-acc/15 text-acc-ink"
+                          : "bg-ok/15 text-ok-ink"
                       }`}
                     >
                       {item.category}
                     </span>
                     <span className="font-bold text-sm">{item.title}</span>
-                    <span className="text-xs font-extrabold text-[#3454d1]">
+                    <span className="text-xs font-extrabold text-acc-ink">
                       ⏰ {item.notify_time}
                     </span>
                   </div>
@@ -514,7 +514,7 @@ export const AgendaNotificationsView: React.FC<
                     {getReminderOffsets(item).map((m) => (
                       <span
                         key={m}
-                        className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#3454d1]/10 text-[#3454d1]"
+                        className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-acc/10 text-acc-ink"
                       >
                         🔔 {formatReminderOffset(m)}
                       </span>
@@ -524,7 +524,7 @@ export const AgendaNotificationsView: React.FC<
                         setEditingRemindersId(item.id);
                         setEditingReminders(getReminderOffsets(item));
                       }}
-                      className="text-[10px] font-bold text-slate-400 hover:text-[#3454d1] flex items-center gap-0.5 px-1"
+                      className="text-[10px] font-bold text-slate-400 hover:text-acc-ink flex items-center gap-0.5 px-1"
                     >
                       <Edit3 className="w-3 h-3" /> Editar avisos
                     </button>
@@ -546,7 +546,7 @@ export const AgendaNotificationsView: React.FC<
                             setEditingRemindersId(null);
                             await onRefresh();
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-[#17c666] text-white font-bold"
+                          className="px-3 py-1.5 rounded-lg bg-ok text-on-acc font-bold"
                         >
                           Salvar avisos
                         </button>
@@ -571,12 +571,12 @@ export const AgendaNotificationsView: React.FC<
                       </span>
                     )}
                     {item.schedule_type === "one_time" && (
-                      <span className="font-semibold text-[#ffa21d]">
+                      <span className="font-semibold text-warn-ink">
                         📆 Data: {item.target_date || "Não definida"}
                       </span>
                     )}
                     {item.schedule_type === "daily" && (
-                      <span className="font-semibold text-[#17c666]">
+                      <span className="font-semibold text-ok-ink">
                         🔁 Diariamente
                       </span>
                     )}
@@ -590,7 +590,7 @@ export const AgendaNotificationsView: React.FC<
                   <button
                     onClick={() => onTriggerTestNotification(item)}
                     title="Disparar esta notificação agora para testar"
-                    className="px-2.5 py-1.5 rounded-lg bg-[#3454d1]/10 hover:bg-[#3454d1] text-[#3454d1] hover:text-white text-xs font-bold transition-colors"
+                    className="px-2.5 py-1.5 rounded-lg bg-acc/10 hover:bg-acc text-acc-ink hover:text-on-acc text-xs font-bold transition-colors"
                   >
                     Testar
                   </button>
@@ -604,7 +604,7 @@ export const AgendaNotificationsView: React.FC<
                     }}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-bold ${
                       item.enabled
-                        ? "bg-[#17c666]/15 text-[#17c666]"
+                        ? "bg-ok/15 text-ok-ink"
                         : "bg-slate-200 dark:bg-slate-800 text-slate-400"
                     }`}
                   >
@@ -617,7 +617,7 @@ export const AgendaNotificationsView: React.FC<
                       await api.deleteNotification(item.id);
                       await onRefresh();
                     }}
-                    className="text-slate-400 hover:text-[#ea4d4d] p-1"
+                    className="text-slate-400 hover:text-danger-ink p-1"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

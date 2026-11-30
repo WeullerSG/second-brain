@@ -138,7 +138,7 @@ export function PluggyConnectButton({ darkMode, onSynced, onMessage }: Props) {
       <button
         onClick={openConnect}
         disabled={busy || configured === null}
-        className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg bg-[#7c3aed] hover:brightness-95 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all disabled:opacity-60"
+        className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg bg-violet hover:brightness-95 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all disabled:opacity-60"
       >
         <Link2 className="w-3.5 h-3.5 shrink-0" />
         Conectar banco (Pluggy)
