@@ -35,6 +35,9 @@ class Settings:
         ).split(",")
         if origin.strip()
     ]
+    # Origem do app Android (Capacitor); o acesso continua exigindo o token de login
+    if "https://localhost" not in CORS_ORIGINS:
+        CORS_ORIGINS.append("https://localhost")
 
 
 settings = Settings()

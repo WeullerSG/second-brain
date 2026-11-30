@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Lock } from "lucide-react";
 import App from "../App";
+import { clearNativeReminders } from "../native";
 import { api, getToken, setToken, UNAUTHORIZED_EVENT } from "../api";
 
 type GateState =
@@ -56,6 +57,7 @@ export const AuthGate: React.FC = () => {
   }, [checkStatus, dark]);
 
   const logout = async () => {
+    clearNativeReminders();
     try {
       await api.logout();
     } catch {

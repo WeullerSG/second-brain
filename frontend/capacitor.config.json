@@ -1,0 +1,18 @@
+{
+  "appId": "br.com.weuller.secondbrain",
+  "appName": "Second Brain",
+  "webDir": "dist-android",
+  "android": {
+    "backgroundColor": "#000000"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_brain",
+      "iconColor": "#84cc16"
+    },
+    "SystemBars": {
+      "insetsHandling": "disable",
+      "style": "DARK"
+    }
+  }
+}

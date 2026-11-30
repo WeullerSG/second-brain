@@ -38,6 +38,14 @@ import {
   Wrench,
 } from "lucide-react";
 import { api } from "./api";
+import {
+  isNativeApp,
+  nativePermission,
+  onReminderTap,
+  requestNativePermission,
+  scheduleNativeTest,
+  syncNativeReminders,
+} from "./native";
 import { formatReminderOffset, getDueReminders } from "./reminders";
 import { AgendaNotificationsView } from "./components/AgendaNotificationsView";
 import { AgentsSection, renderAgentIcon } from "./components/AgentsSection";
@@ -244,7 +252,10 @@ export default function App({ username, onLogout }: { username: string; onLogout
       load("documentos", api.getDocuments(), setDocuments),
       load("monitoramento", api.getTelemetryOverview(), setTelemetry),
       load("dataset", api.getFineTuneExamples(), setFtExamples),
-      load("agenda", api.getNotifications(), setSchedules),
+      load("agenda", api.getNotifications(), (items) => {
+        setSchedules(items);
+        syncNativeReminders(items);
+      }),
       load("resumo de treinos", api.getWorkoutsSummary(), setWorkoutsSummary),
       load("exercícios", api.getWorkoutExercises(), setWorkoutExercises),
       load("ferramentas dos agentes", api.getAgentTools(), setAgentTools),
@@ -260,6 +271,11 @@ export default function App({ username, onLogout }: { username: string; onLogout
   };
 
   const requestPushPermission = async () => {
+    if (isNativeApp) {
+      setPermissionStatus(await requestNativePermission());
+      syncNativeReminders(schedules);
+      return;
+    }
     if (typeof window === "undefined" || !("Notification" in window)) {
       setPermissionStatus("unsupported");
       return;
@@ -312,7 +328,47 @@ export default function App({ username, onLogout }: { username: string; onLogout
     }
   };
 
+  // App Android: permissão do sistema, toque no lembrete e agenda atualizada ao voltar para o app
+  useEffect(() => {
+    if (!isNativeApp) return;
+    nativePermission().then(setPermissionStatus).catch(() => {});
+    const off = onReminderTap(() => setActiveTab("agenda"));
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      nativePermission().then(setPermissionStatus).catch(() => {});
+      api
+        .getNotifications()
+        .then((items) => {
+          setSchedules(items);
+          syncNativeReminders(items);
+        })
+        .catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      off();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+
   const handleTriggerTestNotification = (item?: ScheduleNotificationItem) => {
+    if (isNativeApp) {
+      scheduleNativeTest(
+        item ? item.title : "Second Brain: teste de lembrete",
+        item ? item.message : "Se apareceu com a tela bloqueada, os lembretes estão funcionando."
+      )
+        .then(() =>
+          setActiveToastAlert({
+            title: "Teste em 15 segundos",
+            message: "Bloqueie a tela agora e espere o aviso.",
+            time: "",
+          })
+        )
+        .catch((err) =>
+          setActiveToastAlert({ title: "O teste falhou", message: String(err?.message || err), time: "" })
+        );
+      return;
+    }
     if (item) {
       fireBrowserAndToastNotification(
         `🔔 ${item.title}`,

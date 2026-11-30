@@ -14,7 +14,8 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
-      if ("serviceWorker" in navigator) {
+      // No app Android os arquivos já estão no aparelho: sem service worker
+      if ("serviceWorker" in navigator && !window.Capacitor?.isNativePlatform?.()) {
         window.addEventListener("load", () => {
           navigator.serviceWorker.register("/sw.js").catch(() => {});
         });

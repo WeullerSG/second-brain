@@ -9,3 +9,10 @@ __pycache__/
 *.db
 backend/data/
 .DS_Store
+
+frontend/dist-android/
+*.keystore
+*.jks
+keystore.properties
+*.apk
+*.aab

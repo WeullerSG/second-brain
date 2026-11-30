@@ -69,3 +69,36 @@ export function getDueReminders(schedules: ScheduleNotificationItem[], now: Date
   }
   return due;
 }
+
+export interface UpcomingReminder extends DueReminder {
+  fireAt: Date;
+}
+
+/** Próximos avisos (o app Android deixa agendados no aparelho), do mais cedo ao mais tarde. */
+export function getUpcomingReminders(
+  schedules: ScheduleNotificationItem[],
+  now: Date,
+  daysAhead: number,
+  max: number
+): UpcomingReminder[] {
+  const list: UpcomingReminder[] = [];
+  const limit = now.getTime() + daysAhead * 86400000;
+  for (const item of schedules) {
+    if (!item.enabled) continue;
+    const [h, m] = (item.notify_time || "").split(":").map(Number);
+    if (!Number.isInteger(h) || !Number.isInteger(m)) continue;
+    const offsets = getReminderOffsets(item);
+    const lastDay = daysAhead + Math.ceil(Math.max(...offsets, 0) / 1440);
+    for (let d = 0; d <= lastDay; d++) {
+      const eventAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, h, m);
+      if (!hasEventAt(item, eventAt)) continue;
+      const eventDate = toISODate(eventAt);
+      for (const offset of offsets) {
+        const fireAt = new Date(eventAt.getTime() - offset * 60000);
+        if (fireAt.getTime() <= now.getTime() || fireAt.getTime() > limit) continue;
+        list.push({ item, offset, eventDate, stamp: `${eventDate}_${item.notify_time}_${offset}`, fireAt });
+      }
+    }
+  }
+  return list.sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime()).slice(0, max);
+}

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { api } from "../api";
 import type { ScheduleNotificationItem } from "../types";
+import { isNativeApp } from "../native";
 import { formatReminderOffset, getReminderOffsets } from "../reminders";
 import { ReminderPicker } from "./ReminderPicker";
 
@@ -145,7 +146,9 @@ export const AgendaNotificationsView: React.FC<
               </span>
             </div>
             <p className="hidden sm:block text-xs text-slate-400 mt-0.5">
-              O aplicativo verifica sua grade de aulas (segunda a sexta) e entrevistas a cada minuto e envia notificações nativas no Windows/Celular + alerta sonoro.
+              {isNativeApp
+                ? "Os lembretes ficam agendados no celular e tocam com o app fechado e a tela bloqueada. Abra o app de vez em quando para atualizar a agenda."
+                : "O aplicativo verifica sua grade de aulas (segunda a sexta) e entrevistas a cada minuto e envia notificações nativas no Windows/Celular + alerta sonoro."}
             </p>
           </div>
         </div>
@@ -166,7 +169,7 @@ export const AgendaNotificationsView: React.FC<
             className="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 rounded-lg bg-acc hover:bg-acc/90 text-on-acc text-xs font-bold flex items-center gap-1.5 shadow-sm"
           >
             <Volume2 className="w-3.5 h-3.5 shrink-0" />
-            Testar Disparo de Notificação Agora
+            {isNativeApp ? "Testar lembrete (15 segundos)" : "Testar Disparo de Notificação Agora"}
           </button>
         </div>
       </div>
