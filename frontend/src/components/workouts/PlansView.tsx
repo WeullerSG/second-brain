@@ -153,7 +153,7 @@ export const PlansView: React.FC<Props> = ({
               {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             </div>
           </button>
-          <button className="og-btn sm" onClick={() => onStartPlan(plan)} aria-label={`Começar ${plan.title}`}>
+          <button className="og-btn sm" onClick={() => onStartPlan(plan)} aria-label={`Ver e começar ${plan.title}`}>
             <Play className="w-3.5 h-3.5" /> Começar
           </button>
         </div>

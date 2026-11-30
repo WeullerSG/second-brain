@@ -7,6 +7,7 @@ import "./workouts/og.css";
 import { HomeView } from "./workouts/HomeView";
 import { LiveDock, LiveWorkoutView } from "./workouts/LiveWorkout";
 import { PlansView } from "./workouts/PlansView";
+import { PreviewView, estimateMinutes, type WorkoutDraft } from "./workouts/PreviewView";
 import { StatsView } from "./workouts/StatsView";
 import { BodyView } from "./workouts/BodyView";
 import { LibraryView } from "./workouts/LibraryView";
@@ -54,6 +55,10 @@ export const WorkoutsSection: React.FC<WorkoutsSectionProps> = ({
   const [detailExerciseId, setDetailExerciseId] = useState<number | null>(null);
   const [openSession, setOpenSession] = useState<WorkoutSession | null>(null);
   const [starting, setStarting] = useState(false);
+  // Prévia: o treino escolhido, ainda não iniciado
+  const [draft, setDraft] = useState<WorkoutDraft | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const showPreview = tab === "live" && !!draft && (previewing || !live.workout);
   const detailExercise = exercises.find((x) => x.id === detailExerciseId) || null;
 
   useEffect(() => {
@@ -90,19 +95,63 @@ export const WorkoutsSection: React.FC<WorkoutsSectionProps> = ({
 
   const go = (t: Tab) => {
     setTab(t);
+    setPreviewing(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const openPreview = (d: WorkoutDraft) => {
+    setDraft(d);
+    go("live");
+    setPreviewing(true);
+  };
+
+  const startFromPreview = async (saveToPlan: boolean) => {
+    if (!draft) return;
+    if (saveToPlan && draft.plan_id != null) {
+      const plan = summary?.plans?.find((p) => p.id === draft.plan_id);
+      try {
+        await api.updateWorkoutPlan(draft.plan_id, {
+          title: draft.title.trim() || plan?.title,
+          target_muscles: Array.from(new Set(draft.seeds.map((s) => s.muscle_group))).join(", ").slice(0, 160),
+          estimated_duration_min: estimateMinutes(draft.seeds),
+          exercises: draft.seeds.map((s) => {
+            const old = plan?.exercises.find((e) => e.exercise_name === s.exercise_name);
+            const cardio = s.muscle_group === "Cardio";
+            return {
+              exercise_id: s.exercise_id,
+              exercise_name: s.exercise_name,
+              muscle_group: s.muscle_group,
+              equipment: s.equipment,
+              sets: s.sets,
+              reps: s.reps || "10",
+              target_weight_kg: s.weight_kg || 0,
+              rest_seconds: cardio ? 0 : s.rest_seconds ?? 90,
+              rir: old?.rir ?? (cardio ? "" : "1-2 RIR"),
+              notes: s.hint || old?.notes || null,
+              superset_group: s.superset || null,
+            };
+          }),
+        });
+        await refresh();
+      } catch (err: any) {
+        if (!window.confirm(`Não consegui salvar na ficha (${err.message || err}). Iniciar o treino mesmo assim?`)) return;
+      }
+    }
+    const started = await startWorkout({ title: draft.title.trim() || "Treino", plan_id: draft.plan_id, seeds: draft.seeds });
+    if (started) setDraft(null);
   };
 
   /** Abre um treino ao vivo. Se já existe um em andamento, pergunta antes de trocar. */
   const startWorkout = async (opts: Parameters<typeof live.start>[0]) => {
     if (live.workout && !window.confirm(`Há um treino em andamento (${live.workout.title}). Descartar e começar outro?`)) {
       go("live");
-      return;
+      return false;
     }
     setStarting(true);
     try {
       await live.start(opts);
       go("live");
+      return true;
     } finally {
       setStarting(false);
     }
@@ -137,7 +186,7 @@ export const WorkoutsSection: React.FC<WorkoutsSectionProps> = ({
           ))}
         </nav>
 
-        {starting && <div className="px-4 pt-3 og-foot og-l2">Preparando o treino com suas últimas cargas...</div>}
+        {starting && !showPreview && <div className="px-4 pt-3 og-foot og-l2">Preparando o treino com suas últimas cargas...</div>}
 
         {tab === "home" && (
           <HomeView
@@ -148,7 +197,7 @@ export const WorkoutsSection: React.FC<WorkoutsSectionProps> = ({
             hasLiveWorkout={!!live.workout}
             onReloadSuggestion={loadSuggestion}
             onSuggestion={setSuggestion}
-            onStartSuggestion={(s) => startWorkout({ title: s.title, plan_id: s.plan_id, seeds: seedsFromSuggestion(s) })}
+            onStartSuggestion={(s) => openPreview({ title: s.title, plan_id: s.plan_id, seeds: seedsFromSuggestion(s) })}
             onStartEmpty={() => startWorkout({ title: "Treino livre", seeds: [] })}
             onResume={() => go("live")}
             onOpenSession={setOpenSession}
@@ -157,7 +206,22 @@ export const WorkoutsSection: React.FC<WorkoutsSectionProps> = ({
           />
         )}
 
-        {tab === "live" && (
+        {showPreview && draft && (
+          <PreviewView
+            draft={draft}
+            exercises={exercises}
+            starting={starting}
+            onChange={setDraft}
+            onStart={startFromPreview}
+            onCancel={() => {
+              setDraft(null);
+              go("home");
+            }}
+            onOpenDetail={setDetailExerciseId}
+          />
+        )}
+
+        {tab === "live" && !showPreview && (
           <LiveWorkoutView
             live={live}
             exercises={exercises}
@@ -178,7 +242,7 @@ export const WorkoutsSection: React.FC<WorkoutsSectionProps> = ({
             preferredAgentId={preferredAgentId}
             onRefresh={refresh}
             onOpenAgentsTab={onOpenAgentsTab}
-            onStartPlan={(plan) => startWorkout({ title: plan.title, plan_id: plan.id, seeds: seedsFromPlan(plan) })}
+            onStartPlan={(plan) => openPreview({ title: plan.title, plan_id: plan.id, seeds: seedsFromPlan(plan) })}
             onOpenDetail={setDetailExerciseId}
             onRoutineChanged={loadSuggestion}
           />
@@ -215,7 +279,7 @@ export const WorkoutsSection: React.FC<WorkoutsSectionProps> = ({
         )}
       </div>
 
-      <LiveDock live={live} showResume={tab !== "live"} onOpen={() => go("live")} />
+      {!showPreview && <LiveDock live={live} showResume={tab !== "live"} onOpen={() => go("live")} />}
 
       {openSession && (
         <SessionSheet
@@ -224,7 +288,7 @@ export const WorkoutsSection: React.FC<WorkoutsSectionProps> = ({
           onDeleted={refresh}
           onRepeat={(s) => {
             setOpenSession(null);
-            startWorkout({ title: s.title, plan_id: s.plan_id ?? null, seeds: seedsFromSession(s) });
+            openPreview({ title: s.title, plan_id: s.plan_id ?? null, seeds: seedsFromSession(s) });
           }}
         />
       )}
