@@ -2,9 +2,10 @@ import React, { useMemo, useState } from "react";
 import { ChevronRight, Flame, Play, Plus, RefreshCw, Sparkles, Trophy } from "lucide-react";
 import { api } from "../../api";
 import type { TodayWorkoutSuggestion, WorkoutSession, WorkoutStats, WorkoutsSummary } from "../../types";
+import { AgentEditSheet } from "./AgentEditSheet";
 import { Empty, MuscleDot, SectionHeader, fmtKg, fmtNum, localIso, parseIso, relativeDay } from "./shared";
 
-const QUICK_EXAMPLES = ["30 min só de peito", "45 min de bíceps e tríceps", "1h de pernas com cardio", "20 min de cardio"];
+const QUICK_EXAMPLES = ["Só com barra e halter", "45 min de bíceps e tríceps só com halteres", "Pernas sem máquina, 1 hora", "30 min só de peito", "20 min de cardio"];
 const WEEK_LETTERS = ["S", "T", "Q", "Q", "S", "S", "D"];
 
 interface Props {
@@ -41,6 +42,7 @@ export const HomeView: React.FC<Props> = ({
   const [quickText, setQuickText] = useState("");
   const [quickLoading, setQuickLoading] = useState(false);
   const [quickError, setQuickError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   const week = useMemo(() => {
     const today = parseIso(localIso());
@@ -71,6 +73,45 @@ export const HomeView: React.FC<Props> = ({
 
   return (
     <div className="pb-28">
+      {editing && suggestion && (
+        <AgentEditSheet
+          title={suggestion.title}
+          items={suggestion.exercises.map((ex) => ({
+            exercise_id: ex.exercise_id,
+            exercise_name: ex.exercise_name,
+            muscle_group: ex.muscle_group,
+            equipment: ex.equipment,
+            sets: ex.sets_count || 3,
+            reps: ex.reps || "10",
+            target_weight_kg: ex.weight_kg || 0,
+            rest_seconds: ex.rest_seconds ?? (ex.muscle_group === "Cardio" ? 0 : 90),
+            rir: "",
+            notes: ex.notes || null,
+          }))}
+          applyLabel="Usar este treino"
+          onApply={(res) =>
+            onSuggestion({
+              ...suggestion,
+              title: res.title,
+              muscle_groups: res.target_muscles,
+              reason: res.summary || suggestion.reason,
+              understood: res.understood,
+              exercises: res.exercises.map((it) => ({
+                exercise_id: it.exercise_id,
+                exercise_name: it.exercise_name,
+                muscle_group: it.muscle_group,
+                equipment: it.equipment,
+                sets_count: it.sets,
+                reps: it.reps,
+                weight_kg: it.target_weight_kg,
+                rest_seconds: it.rest_seconds,
+                notes: it.notes || undefined,
+              })),
+            })
+          }
+          onClose={() => setEditing(false)}
+        />
+      )}
       {/* Semana */}
       <div className="px-4 pt-4">
         <div className="og-card">
@@ -148,6 +189,16 @@ export const HomeView: React.FC<Props> = ({
               {suggestion.reason}
               {suggestion.trained_today ? " Você já treinou hoje: pode deixar para amanhã." : ""}
             </p>
+            {!!suggestion.understood?.length && (
+              <div className="flex flex-wrap gap-1.5 mt-2 items-center">
+                <span className="og-cap og-l2">Entendi:</span>
+                {suggestion.understood.map((u) => (
+                  <span key={u} className="og-badge acc">
+                    {u}
+                  </span>
+                ))}
+              </div>
+            )}
             <div className="mt-3 space-y-1.5">
               {suggestion.exercises.slice(0, 5).map((ex, i) => (
                 <div key={i} className="flex items-center gap-2 og-subhead">
@@ -163,6 +214,11 @@ export const HomeView: React.FC<Props> = ({
             <button className="og-btn full glow mt-4" onClick={() => onStartSuggestion(suggestion)} disabled={suggestion.exercises.length === 0}>
               <Play className="w-4 h-4" /> Começar treino
             </button>
+            {suggestion.exercises.length > 0 && (
+              <button className="og-btn tint full mt-2" onClick={() => setEditing(true)}>
+                <Sparkles className="w-4 h-4" /> Ajustar com o agente
+              </button>
+            )}
           </div>
         ) : (
           <div className="og-card og-foot og-l2">{loadingSuggestion ? "Analisando seus últimos treinos..." : "Sem sugestão no momento."}</div>
@@ -184,7 +240,7 @@ export const HomeView: React.FC<Props> = ({
               >
                 <input
                   className="og-input"
-                  placeholder="Ex: tenho 30 minutos e quero treinar peito"
+                  placeholder="Ex: peito e tríceps, só barra e halter, 45 min"
                   value={quickText}
                   onChange={(e) => setQuickText(e.target.value)}
                 />

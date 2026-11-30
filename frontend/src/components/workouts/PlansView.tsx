@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Link2, Play, Plus, Settings2, Sparkles, Trash2,
 import { api } from "../../api";
 import type { AgentProfile, WorkoutExercise, WorkoutPlan, WorkoutPlanExerciseItem, WorkoutsSummary } from "../../types";
 import { Markdown } from "../Markdown";
+import { AgentEditSheet } from "./AgentEditSheet";
 import { MuscleThumb } from "./BodyMap";
 import { AddExerciseSheet } from "./LiveWorkout";
 import { Empty, MuscleDot, SectionHeader, Sheet, WEEK_DAYS } from "./shared";
@@ -122,6 +123,7 @@ export const PlansView: React.FC<Props> = ({
   // ---------- Ficha manual ----------
   const [showManual, setShowManual] = useState(false);
   const [openPlan, setOpenPlan] = useState<number | null>(null);
+  const [agentPlan, setAgentPlan] = useState<WorkoutPlan | null>(null);
 
   const plans = summary?.plans || [];
   const routineIds = new Set(routine.map((p) => p.id));
@@ -185,7 +187,10 @@ export const PlansView: React.FC<Props> = ({
               })}
             </div>
             {plan.notes && <p className="og-foot og-l2 mt-2">{plan.notes}</p>}
-            <div className="flex justify-end mt-2">
+            <div className="flex flex-wrap justify-between gap-2 mt-3">
+              <button className="og-btn tint sm" onClick={() => setAgentPlan(plan)} disabled={plan.exercises.length === 0}>
+                <Sparkles className="w-3.5 h-3.5" /> Editar com o agente
+              </button>
               <button
                 className="og-btn plain sm og-red"
                 style={{ color: "var(--red)" }}
@@ -207,6 +212,25 @@ export const PlansView: React.FC<Props> = ({
 
   return (
     <div className="pb-28">
+      {agentPlan && (
+        <AgentEditSheet
+          title={agentPlan.title}
+          items={agentPlan.exercises}
+          applyLabel="Salvar na ficha"
+          onApply={async (res) => {
+            const saved = await api.updateWorkoutPlan(agentPlan.id, {
+              title: res.title,
+              target_muscles: res.target_muscles.slice(0, 160),
+              estimated_duration_min: res.minutes,
+              exercises: res.exercises.map(({ ref: _ref, ...it }) => it),
+            });
+            setRoutine((r) => r.map((p) => (p.id === saved.id ? saved : p)));
+            await onRefresh();
+            onRoutineChanged();
+          }}
+          onClose={() => setAgentPlan(null)}
+        />
+      )}
       {/* ROTINA SEMANAL */}
       <SectionHeader
         title="Rotina da semana"

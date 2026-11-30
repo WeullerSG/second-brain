@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { ArrowDownRight, Check, ChevronRight, Clock, Link2, MoreHorizontal, Plus, Search, Timer, Trash2, Trophy, Unlink, X } from "lucide-react";
+import { ArrowDownRight, Check, ChevronRight, Clock, Link2, MoreHorizontal, Plus, Search, Sparkles, Timer, Trash2, Trophy, Unlink, X } from "lucide-react";
 import { api } from "../../api";
 import type { NewPersonalRecord, WorkoutExercise } from "../../types";
+import { AgentEditSheet } from "./AgentEditSheet";
 import { MuscleThumb } from "./BodyMap";
 import { Empty, MuscleDot, Sheet, epley, fmtClock, fmtKg, fmtNum, localIso } from "./shared";
 import {
@@ -29,6 +30,8 @@ interface Props {
 export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail, onFinished, onExit }) => {
   const { workout, now } = live;
   const [showAdd, setShowAdd] = useState(false);
+  /** Treino como estava ao abrir o agente (as séries podem mudar enquanto ele responde). */
+  const [agentFor, setAgentFor] = useState<LiveExercise[] | null>(null);
   const [showFinish, setShowFinish] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
 
@@ -213,6 +216,11 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
             Finalizar
           </button>
         </div>
+        {workout.exercises.length > 0 && (
+          <button type="button" className="og-btn tint sm full mt-3" onClick={() => setAgentFor(workout.exercises)}>
+            <Sparkles className="w-4 h-4" /> Editar com o agente
+          </button>
+        )}
         <div className="og-progress mt-3">
           <span style={{ width: `${totals.all ? (totals.done / totals.all) * 100 : 0}%`, transition: "width 220ms" }} />
         </div>
@@ -510,6 +518,29 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
           redução de carga na última série feita. No menu ⋯ você junta exercícios em superset: o descanso só começa depois do último.
         </p>
       </div>
+
+      {agentFor && (
+        <AgentEditSheet
+          title={workout.title}
+          items={agentFor.map((ex) => ({
+            exercise_id: ex.exercise_id,
+            exercise_name: ex.exercise_name,
+            muscle_group: ex.muscle_group,
+            equipment: ex.equipment,
+            sets: Math.max(1, ex.sets.filter((s) => !s.dropOf).length),
+            reps: ex.target_reps || "10",
+            target_weight_kg: Number(ex.sets.find((s) => !s.warmup)?.weight) || 0,
+            rest_seconds: ex.rest_seconds,
+            rir: "",
+            notes: ex.notes || null,
+            superset_group: ex.superset || null,
+          }))}
+          locked={agentFor.flatMap((ex, i) => (ex.sets.some((s) => s.done) ? [i] : []))}
+          applyLabel="Aplicar no treino"
+          onApply={(res) => live.applyEdit(res.exercises, agentFor.map((ex) => ex.key))}
+          onClose={() => setAgentFor(null)}
+        />
+      )}
 
       {showAdd && (
         <AddExerciseSheet

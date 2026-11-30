@@ -586,6 +586,9 @@ export const api = {
   /** Treino sob medida: "tenho 30 minutos e quero treinar só peito". */
   quickWorkout: (data: { text?: string; minutes?: number; muscle_groups?: string[]; include_cardio?: boolean }) =>
     request<TodayWorkoutSuggestion>("/workouts/quick", { method: "POST", body: JSON.stringify(data) }),
+  /** Proposta de edição do treino: nada é gravado até a pessoa aplicar. */
+  editWorkoutWithAgent: (data: { text: string; title: string; exercises: WorkoutPlanExerciseItem[]; locked?: number[] }) =>
+    request<AgentEditResult>("/workouts/agent-edit", { method: "POST", body: JSON.stringify(data) }),
   getWeeklyRoutine: () => request<WorkoutPlan[]>("/workouts/weekly-routine"),
   createWeeklyRoutine: (data: {
     days: string[];
@@ -628,6 +631,20 @@ export interface FinanceDuplicates {
     kept: FinanceRecord | null;
   }>;
   excluded: FinanceRecord[];
+}
+
+export type AgentEditItem = WorkoutPlanExerciseItem & { ref?: number | null };
+
+export interface AgentEditResult {
+  title: string;
+  summary: string;
+  source: "agent" | "rules";
+  understood: string[];
+  warnings: string[];
+  changes: Array<{ type: "swap" | "add" | "remove" | "change"; text: string }>;
+  minutes: number;
+  target_muscles: string;
+  exercises: AgentEditItem[];
 }
 
 export interface PluggySyncResult {

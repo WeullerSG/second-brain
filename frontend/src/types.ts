@@ -483,8 +483,10 @@ export interface TodayWorkoutSuggestion {
   muscle_groups: string;
   reason: string;
   minutes?: number;
+  /** O que o app entendeu do pedido (ex.: "só barra e halteres"). */
+  understood?: string[];
   trained_today: boolean;
-  exercises: Array<WorkoutSessionExerciseItem & { image_urls?: string[] }>;
+  exercises: Array<WorkoutSessionExerciseItem & { image_urls?: string[]; rest_seconds?: number }>;
 }
 
 export interface WorkoutSession {

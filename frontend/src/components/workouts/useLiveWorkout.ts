@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api } from "../../api";
+import { api, type AgentEditItem } from "../../api";
 import type {
   PrefillResult,
   TodayWorkoutSuggestion,
@@ -121,6 +121,7 @@ export function seedsFromSuggestion(sug: TodayWorkoutSuggestion): LiveSeed[] {
     sets: ex.muscle_group === "Cardio" ? 1 : ex.sets_count || 3,
     reps: ex.reps || "10",
     weight_kg: ex.weight_kg || 0,
+    rest_seconds: ex.rest_seconds,
     hint: ex.notes || undefined,
   }));
 }
@@ -239,6 +240,61 @@ export function useLiveWorkout() {
     setWorkout((w) => (w ? fn(w) : w));
   }, []);
 
+  /** Aplica a edição do agente: o que já foi feito fica; o resto troca, entra ou sai. */
+  const applyEdit = useCallback(async (items: AgentEditItem[], keys: string[]) => {
+    const isNew = (it: AgentEditItem) => it.ref == null;
+    const seeds: LiveSeed[] = items.filter(isNew).map((it) => ({
+      exercise_id: it.exercise_id,
+      exercise_name: it.exercise_name,
+      muscle_group: it.muscle_group,
+      equipment: it.equipment,
+      sets: it.muscle_group === "Cardio" ? 1 : it.sets,
+      reps: it.reps,
+      weight_kg: it.target_weight_kg || 0,
+      rest_seconds: it.rest_seconds,
+      hint: it.notes || undefined,
+    }));
+    const pre = seeds.length ? await prefillFor(seeds) : [];
+    const built = seeds.map((s, i) => buildExercise(s, pre[i]));
+    setWorkout((w) => {
+      if (!w) return w;
+      let next = 0;
+      const exercises = items.flatMap((it): LiveExercise[] => {
+        if (isNew(it)) return [built[next++]];
+        const ex = w.exercises.find((x) => x.key === keys[it.ref!]);
+        if (!ex) return [];
+        // Começou a fazer enquanto o agente pensava: não mexe
+        if (ex.sets.some((s) => s.done) || isCardio(ex)) return [ex];
+        const reps = firstInt(it.reps);
+        const changedReps = it.reps !== ex.target_reps;
+        const mains = ex.sets.filter((s) => !s.dropOf);
+        let sets = ex.sets;
+        if (mains.length > it.sets) {
+          const keep = new Set(mains.slice(0, it.sets).map((s) => s.id));
+          sets = sets.filter((s) => keep.has(s.dropOf || s.id));
+        } else if (mains.length < it.sets) {
+          const last = mains[mains.length - 1];
+          sets = [
+            ...sets,
+            ...Array.from({ length: it.sets - mains.length }, () => ({ id: uid(), weight: last?.weight ?? ("" as const), reps: last?.reps ?? reps, done: false, warmup: false })),
+          ];
+        }
+        return [
+          {
+            ...ex,
+            target_reps: it.reps,
+            rest_seconds: it.rest_seconds,
+            superset: it.superset_group ? ex.superset : null,
+            sets: changedReps ? sets.map((s) => (s.dropOf ? s : { ...s, reps })) : sets,
+          },
+        ];
+      });
+      // Nada que já tem série feita pode sumir
+      const missing = w.exercises.filter((x) => x.sets.some((s) => s.done) && !exercises.includes(x));
+      return { ...w, exercises: [...missing, ...exercises] };
+    });
+  }, []);
+
   const updateExercise = useCallback(
     (key: string, fn: (ex: LiveExercise) => LiveExercise) =>
       update((w) => ({ ...w, exercises: w.exercises.map((ex) => (ex.key === key ? fn(ex) : ex)) })),
@@ -260,7 +316,7 @@ export function useLiveWorkout() {
     setRest(null);
   }, []);
 
-  return { workout, rest, now, start, addExercises, update, updateExercise, startRest, adjustRest, setRest, discard };
+  return { workout, rest, now, start, addExercises, applyEdit, update, updateExercise, startRest, adjustRest, setRest, discard };
 }
 
 export type LiveWorkoutApi = ReturnType<typeof useLiveWorkout>;

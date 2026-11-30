@@ -13,6 +13,7 @@ from app.schemas import (
     WorkoutExerciseCreate,
     WorkoutExerciseOut,
     WorkoutPlanCreate,
+    WorkoutPlanExerciseItem,
     WorkoutPlanOut,
     WorkoutPlanUpdate,
     WorkoutSessionCreate,
@@ -1315,17 +1316,24 @@ class WeeklyRoutineRequest(BaseModel):
 @router.post("/quick")
 def quick_workout(payload: QuickWorkoutRequest, db: Session = Depends(get_db)):
     """Monta um treino que cabe no tempo pedido, só com os grupos escolhidos."""
-    from app.services.workout_builder import build_workout, parse_request
-    from app.services.workout_suggest import suggest_today
+    from app.services.workout_agent import compose
 
-    parsed = parse_request(payload.text or "")
-    minutes = payload.minutes or parsed["minutes"] or 45
-    groups = payload.muscle_groups if payload.muscle_groups is not None else parsed["muscle_groups"]
-    cardio = payload.include_cardio if payload.include_cardio is not None else parsed["include_cardio"]
-    if not groups and not cardio:
-        # Não disse o grupo: usa o grupo da vez (sugestão do dia) dentro do tempo pedido
-        groups = [g.strip() for g in suggest_today(db)["muscle_groups"].split(",") if g.strip()]
-    return build_workout(db, minutes=minutes, muscle_groups=groups, include_cardio=cardio)
+    return compose(db, payload.text or "", minutes=payload.minutes, groups=payload.muscle_groups, include_cardio=payload.include_cardio)
+
+
+class AgentEditRequest(BaseModel):
+    """Treino atual + o que mudar. Nada é gravado: a resposta é uma proposta."""
+    text: str = Field(min_length=2, max_length=600)
+    title: str = "Treino"
+    exercises: list[WorkoutPlanExerciseItem] = Field(min_length=1, max_length=30)
+    locked: list[int] = Field(default_factory=list)  # posições já feitas (treino ao vivo)
+
+
+@router.post("/agent-edit")
+def edit_workout_with_agent(payload: AgentEditRequest, db: Session = Depends(get_db)):
+    from app.services.workout_agent import edit
+
+    return edit(db, payload.text, payload.title, [e.model_dump() for e in payload.exercises], set(payload.locked))
 
 
 @router.get("/weekly-routine", response_model=list[WorkoutPlanOut])
@@ -1392,13 +1400,22 @@ def generate_workout_plan_with_agent(
         f"- Grupos musculares foco: {payload.focus_muscles or 'Equilibrado (Corpo todo)'}\n"
         f"- Observações extras: {payload.custom_instructions or 'Progredir carga semanalmente com boa execução.'}"
     )
+    # O que a pessoa pediu (sem o texto padrão acima) é o que vale na conferência das fichas
+    equipment_option = "" if payload.available_equipment == "Academia Completa" else f"somente {payload.available_equipment}"
+    wish = f"{equipment_option}. {payload.custom_instructions or ''}"
+    from app.services.workout_agent import current_request, enforce_plan_exercises
+
+    token = current_request.set(wish)
 
     plans_before_ids = {row[0] for row in db.query(WorkoutPlan.id).all()}
-    chat_res = run_agent_interaction(
-        db=db,
-        user_message=prompt,
-        agent_id=agent.id if agent else None,
-    )
+    try:
+        chat_res = run_agent_interaction(
+            db=db,
+            user_message=prompt,
+            agent_id=agent.id if agent else None,
+        )
+    finally:
+        current_request.reset(token)
     plans_after = db.query(WorkoutPlan).filter(~WorkoutPlan.id.in_(plans_before_ids)).all()
 
     # Se o modelo remoto não chamou create_workout_plan ou caiu em fallback, gera as fichas estruturadas
@@ -1406,6 +1423,9 @@ def generate_workout_plan_with_agent(
         plans_after = generate_structured_workout_plans_fallback(
             db=db, req=payload, agent_name=agent_name
         )
+    for p in plans_after:
+        p.exercises = enforce_plan_exercises(db, wish, p.exercises or [])
+    db.commit()
 
     return {
         "status": "ok",

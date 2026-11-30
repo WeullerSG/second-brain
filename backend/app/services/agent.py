@@ -905,6 +905,11 @@ def execute_tool_call(
                 }
             )
 
+        # Confere com o pedido: "só barra e halter" não pode sair com máquina
+        from app.services.workout_agent import current_request, enforce_plan_exercises
+
+        norm_exercises = enforce_plan_exercises(db, current_request.get(), norm_exercises)
+
         plan = WorkoutPlan(
             title=title,
             split_label=split_label,
@@ -1539,6 +1544,10 @@ def run_agent_interaction(
 
     start_ts = time.perf_counter()
     ensure_default_agents_seeded(db)
+    from app.services.workout_agent import current_request
+
+    if not current_request.get():
+        current_request.set(user_message)
 
     agent_profile: Optional[AgentProfile] = None
     if agent_id:
