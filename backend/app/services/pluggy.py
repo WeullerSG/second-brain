@@ -28,7 +28,7 @@ from app.models import FinanceAccount, FinanceRecord
 ITEM_IDS_KEY = "pluggy_item_ids"
 LAST_SYNC_KEY = "pluggy_last_sync"
 RULES_VERSION_KEY = "pluggy_rules_version"
-RULES_VERSION = "2"  # mudou a regra de cálculo: a próxima sync recalcula o histórico
+RULES_VERSION = "3"  # mudou a regra de cálculo: a próxima sync recalcula o histórico
 _SYNC_LOCK = threading.Lock()
 FIRST_SYNC_DAYS = 120  # quanto histórico buscar na primeira sincronização
 RESYNC_OVERLAP_DAYS = 10  # nas próximas, volta alguns dias para pegar lançamentos que mudaram
@@ -590,6 +590,23 @@ def _sync_checking(db, batch, date_from, today, stats, importer: _Importer, card
     return acc_name, {"type": "checking", "from": date_from, "to": today}
 
 
+def _closing_before(due_iso: str, closing_day: Optional[int]) -> str:
+    """Fechamento da fatura que vence em due_iso, quando o banco não informa a data."""
+    due = _to_date(due_iso)
+    if not due:
+        return ""
+    if not closing_day:
+        return (due - timedelta(days=7)).strftime("%Y-%m-%d")
+    day = due - timedelta(days=1)
+    for _ in range(31):
+        if day.day == closing_day:
+            break
+        day -= timedelta(days=1)
+    else:
+        day = due - timedelta(days=7)
+    return day.strftime("%Y-%m-%d")
+
+
 def _sync_card(db, batch, stats, importer: _Importer) -> tuple[str, dict]:
     from collections import Counter
 
@@ -610,14 +627,32 @@ def _sync_card(db, batch, stats, importer: _Importer) -> tuple[str, dict]:
     billed_ids = {b["id"] for b in bills}
     last_bill = bills[-1] if bills else {}
     last_closing = (last_bill.get("billClosingDate") or "")[:10]
+    today = datetime.now().strftime("%Y-%m-%d")
+    due_day = _day(last_bill.get("dueDate")) or _day(credit.get("balanceDueDate")) or acc.due_day or 10
+    if last_bill:
+        open_due = _add_months(last_bill["dueDate"][:10], 1)
+        last_closing = last_closing or _closing_before(last_bill["dueDate"][:10], acc.closing_day)
+    else:
+        # Banco sem lista de faturas: usa só o ciclo atual (e não meses de compras)
+        closing_day = _day(credit.get("balanceCloseDate")) or acc.closing_day
+        open_due = f"{today[:7]}-{due_day:02d}"
+        while _closing_before(open_due, closing_day) <= today:
+            open_due = _add_months(open_due, 1)
+        last_closing = _closing_before(_add_months(open_due, -1), closing_day)
+    next_closing = _closing_before(open_due, _day(last_closing))
 
-    open_txs, late_payments = [], 0.0
+    open_txs, future_txs, late_payments = [], [], 0.0
     for tx in batch["txs"]:
         meta = tx.get("creditCardMetadata") or {}
         if meta.get("billId") in billed_ids or (last_closing and (tx.get("date") or "")[:10] < last_closing):
             continue
         if tx.get("type") == "CREDIT" and ("pagamento" in _plain(tx.get("description")) or "payment" in _plain(tx.get("description"))):
             late_payments += abs(float(tx.get("amount") or 0))  # paga a última fatura, não abate a aberta
+            continue
+        # Alguns bancos já mandam as parcelas dos próximos meses: não são da fatura aberta
+        forecast_month = str(meta.get("billForecastDate") or "")[:7]
+        if forecast_month > open_due[:7] or (not forecast_month and (tx.get("date") or "")[:10] > max(next_closing, today)):
+            future_txs.append(tx)
             continue
         open_txs.append(tx)
 
@@ -680,16 +715,9 @@ def _sync_card(db, batch, stats, importer: _Importer) -> tuple[str, dict]:
         acc.due_day = _day(last_bill.get("dueDate")) or acc.due_day
         acc.closing_day = _day(last_bill.get("billClosingDate")) or acc.closing_day
     acc.due_day = acc.due_day or _day(credit.get("balanceDueDate"))
-    due_day = acc.due_day or 10
 
     # 2) Fatura aberta: compras ainda sem fatura, num lançamento só, recalculado a cada sync
-    forecast = Counter(m for m in ((t.get("creditCardMetadata") or {}).get("billForecastDate") for t in open_txs) if m)
-    if last_bill:
-        due_iso = _add_months(last_bill["dueDate"][:10], 1)
-    elif forecast:
-        due_iso = f"{forecast.most_common(1)[0][0][:7]}-{due_day:02d}"
-    else:
-        due_iso = _add_months(datetime.now().strftime("%Y-%m-%d"), 1)
+    due_iso = open_due
 
     keep: set[str] = set()
     lines, total_open, seen_inst = [], 0.0, Counter()
@@ -719,6 +747,36 @@ def _sync_card(db, batch, stats, importer: _Importer) -> tuple[str, dict]:
                 notes=f"[PARCELADO {k}/{tot}] {card_name} • previsão via Pluggy",
                 match_category="parcelado", same_month=True,
             )
+
+    # Parcelas que o banco já mandou para os próximos meses (mesmo id da previsão: não duplica)
+    for tx in sorted(future_txs, key=lambda t: t.get("date") or ""):
+        meta = tx.get("creditCardMetadata") or {}
+        amount = abs(float(tx.get("amount") or 0))
+        if tx.get("type") == "CREDIT" or amount <= 0:
+            continue
+        month = str(meta.get("billForecastDate") or "")[:7]
+        if not month:
+            # sem previsão do banco: calcula a fatura pela data da compra
+            due_f = open_due
+            while (tx.get("date") or "")[:10] > _closing_before(due_f, _day(last_closing)):
+                due_f = _add_months(due_f, 1)
+            month = due_f[:7]
+        n, tot = meta.get("installmentNumber"), meta.get("totalInstallments")
+        base = _clean_installment_title(tx.get("description") or "")
+        if n and tot:
+            purchase = str(meta.get("purchaseDate") or meta.get("transactionDateTime") or "")[:10]
+            seen_inst[("f", base, int(tot), int(n), purchase)] += 1
+            ext_id = _ext("inst", fingerprint(card_name, base, int(tot), purchase, seen_inst[("f", base, int(tot), int(n), purchase)], int(n)))
+            title, notes = f"{base} (Parcela {n} de {tot})", f"[PARCELADO {n}/{tot}] {card_name} • lançada pelo banco"
+        else:
+            ext_id = _ext("inst", fingerprint(card_name, tx["id"]))
+            title, notes = base, f"[FATURA FUTURA] {card_name} • lançada pelo banco"
+        if ext_id in keep:
+            continue
+        keep.add(ext_id)
+        importer(ext_id, title=title, amount=amount, date_iso=f"{month}-{due_day:02d}", record_type="card_bill",
+                 category="parcelado", account_name=card_name, status="pending", always_update=True, notes=notes,
+                 match_category="parcelado", same_month=True)
 
     total_open = round(total_open, 2)
     open_id = _ext("open", fingerprint(card_name, due_iso[:7]))

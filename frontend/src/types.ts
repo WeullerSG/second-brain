@@ -116,7 +116,19 @@ export interface CurrentMonthSummary {
   card_statement_items: ExtractedStatementExpense[];
 }
 
+export interface CardBill {
+  account_id: number;
+  account_name: string;
+  amount: number | null;
+  due_date: string | null;
+  month_label: string | null;
+  is_open: boolean;
+  overdue_amount: number;
+  limit_used: number;
+}
+
 export interface FinanceSummary {
+  card_bills?: CardBill[];
   total_balance: number;
   total_credit_limit: number;
   total_credit_used?: number;

@@ -544,7 +544,7 @@ export const CurrentFinancesSection: React.FC<CurrentFinancesSectionProps> = ({
               </span>
             </div>
             <div className="flex flex-col sm:flex-row sm:justify-between">
-              <span className="text-slate-400">Limite em Uso (Próx. Fatura):</span>
+              <span className="text-slate-400">Limite em Uso (inclui parcelas futuras):</span>
               <span className="font-bold text-[#ffa21d]">
                 R$ {formatBRL(sf.total_credit_used)}
               </span>
@@ -894,6 +894,7 @@ export const CurrentFinancesSection: React.FC<CurrentFinancesSectionProps> = ({
               {finance.accounts.map((acc) => {
                 const isCard = acc.account_type === "credit_card";
                 const availableLim = Math.max(0, acc.credit_limit - acc.balance);
+                const bill = finance.card_bills?.find((b) => b.account_id === acc.id);
                 const usedPct =
                   isCard && acc.credit_limit > 0
                     ? Math.min(100, Math.round((acc.balance / acc.credit_limit) * 100))
@@ -928,6 +929,7 @@ export const CurrentFinancesSection: React.FC<CurrentFinancesSectionProps> = ({
                               ? ` • Fecha dia ${acc.closing_day}`
                               : ""}
                             {acc.due_day ? ` • Vence dia ${acc.due_day}` : ""}
+                            {" • "}Limite usado: <strong>R$ {formatBRL(acc.balance)}</strong>
                           </div>
                         ) : (
                           <div className="text-xs text-slate-400 mt-1">
@@ -938,15 +940,28 @@ export const CurrentFinancesSection: React.FC<CurrentFinancesSectionProps> = ({
 
                       <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-200/60 dark:border-slate-800 shrink-0">
                         <div className="text-[10px] font-bold uppercase text-slate-400">
-                          {isCard ? "Comprometido p/ Próx." : "Saldo Atual"}
+                          {!isCard
+                            ? "Saldo Atual"
+                            : bill?.month_label
+                              ? `${bill.is_open ? "Fatura aberta" : "Fatura"} ${bill.month_label}`
+                              : "Fatura atual"}
                         </div>
                         <div
                           className={`text-base font-extrabold whitespace-nowrap ${
                             isCard ? "text-[#ffa21d]" : "text-[#17c666]"
                           }`}
                         >
-                          R$ {formatBRL(acc.balance)}
+                          {!isCard
+                            ? `R$ ${formatBRL(acc.balance)}`
+                            : bill?.amount != null
+                              ? `R$ ${formatBRL(bill.amount)}`
+                              : "Sem dados"}
                         </div>
+                        {isCard && bill && bill.overdue_amount > 0 && (
+                          <div className="text-[10px] font-bold text-danger-ink">
+                            Vencido: R$ {formatBRL(bill.overdue_amount)}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -1005,7 +1020,7 @@ export const CurrentFinancesSection: React.FC<CurrentFinancesSectionProps> = ({
                             className="text-[11px] text-[#3454d1] hover:underline font-bold flex items-center gap-1"
                           >
                             <Edit3 className="w-3 h-3" />
-                            {isCard ? "Ajustar valor em aberto" : "Atualizar saldo atual"}
+                            {isCard ? "Ajustar limite usado" : "Atualizar saldo atual"}
                           </button>
                           <div className="flex items-center gap-3">
                             <button
@@ -1105,7 +1120,7 @@ export const CurrentFinancesSection: React.FC<CurrentFinancesSectionProps> = ({
                   step="0.01"
                   placeholder={
                     accType === "credit_card"
-                      ? "Fatura/Aberto Atual (R$)"
+                      ? "Limite usado (R$)"
                       : "Saldo Atual (R$)"
                   }
                   value={accBalance}

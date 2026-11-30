@@ -1251,7 +1251,35 @@ def get_finance_summary(db: Session = Depends(get_db)):
         "free_after_savings_goal": free_after_savings,
     }
 
+    # Valor da fatura de cada cartão: a próxima a pagar (o limite usado inclui parcelas futuras e é outra coisa)
+    card_bills = []
+    today_iso = datetime.now().strftime("%Y-%m-%d")
+    for a in accounts:
+        if a.account_type != "credit_card":
+            continue
+        own_pending = [
+            r for r in records
+            if r.account_name == a.name and r.record_type == "card_bill" and r.status == "pending" and r.due_date
+        ]
+        overdue = [r for r in own_pending if r.due_date[:10] < today_iso]
+        upcoming = [r for r in own_pending if r.due_date[:10] >= today_iso]
+        month = min((r.due_date[:7] for r in upcoming), default=None)
+        due_now = [r for r in upcoming if r.due_date[:7] == month]
+        card_bills.append(
+            {
+                "account_id": a.id,
+                "account_name": a.name,
+                "amount": round(sum(r.amount for r in due_now), 2) if due_now else None,
+                "due_date": min((r.due_date[:10] for r in due_now), default=None),
+                "month_label": _format_month_label(month) if month else None,
+                "is_open": any((r.external_id or "").startswith("plg:open:") for r in due_now),
+                "overdue_amount": round(sum(r.amount for r in overdue), 2),
+                "limit_used": round(a.balance, 2),
+            }
+        )
+
     return {
+        "card_bills": card_bills,
         "total_balance": total_balance,
         "total_credit_limit": total_credit_limit,
         "total_credit_used": total_credit_used,
