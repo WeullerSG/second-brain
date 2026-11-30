@@ -94,21 +94,21 @@ export const AuthGate: React.FC = () => {
     }
   };
 
-  const surface = dark ? "bg-[#182235] border-slate-800 text-slate-100" : "bg-white border-slate-200 text-[#283c50]";
+  const surface = dark ? "bg-surface border-slate-800 text-slate-100" : "bg-white border-slate-200 text-label";
   const input = dark
-    ? "bg-[#0f172a] border-slate-700 text-slate-100 placeholder-slate-500"
-    : "bg-[#f8fafc] border-slate-200 text-[#283c50] placeholder-slate-400";
+    ? "bg-field border-slate-700 text-slate-100 placeholder-slate-500"
+    : "bg-field border-slate-200 text-label placeholder-slate-400";
 
   return (
-    <div className={`min-h-[100dvh] flex items-center justify-center p-4 ${dark ? "bg-[#0f172a]" : "bg-[#f4f6f9]"}`}>
+    <div className={`min-h-[100dvh] flex items-center justify-center p-4 bg-canvas text-label`}>
       <div className={`w-full max-w-sm rounded-2xl border p-6 space-y-5 shadow-xl ${surface}`}>
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#3454d1] text-white flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-acc text-on-acc flex items-center justify-center">
             <Lock className="w-5 h-5" />
           </div>
           <div>
             <div className="font-extrabold tracking-wider uppercase text-sm">
-              Second <span className="text-[#3454d1]">Brain</span>
+              Second <span className="text-acc-ink">Brain</span>
             </div>
             <div className="text-xs text-slate-400">
               {isSetup ? "Crie seu usuário para proteger seus dados" : "Entre para acessar seus dados"}
@@ -120,13 +120,13 @@ export const AuthGate: React.FC = () => {
 
         {state.kind === "error" && (
           <div className="space-y-3">
-            <p className="text-sm text-[#ea4d4d]">Não foi possível falar com o servidor: {state.message}</p>
+            <p className="text-sm text-danger-ink">Não foi possível falar com o servidor: {state.message}</p>
             <button
               onClick={() => {
                 setState({ kind: "loading" });
                 checkStatus();
               }}
-              className="w-full py-2.5 rounded-lg bg-[#3454d1] text-white text-sm font-bold"
+              className="w-full py-2.5 rounded-lg bg-acc text-on-acc text-sm font-bold"
             >
               Tentar de novo
             </button>
@@ -136,7 +136,7 @@ export const AuthGate: React.FC = () => {
         {(state.kind === "login" || state.kind === "setup") && (
           <form onSubmit={submit} className="space-y-3">
             {state.kind === "login" && state.notice && (
-              <p className="text-xs text-[#ffa21d]">{state.notice}</p>
+              <p className="text-xs text-warn-ink">{state.notice}</p>
             )}
             {isSetup && (
               <p className="text-xs text-slate-400">
@@ -149,7 +149,7 @@ export const AuthGate: React.FC = () => {
               placeholder="Usuário"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className={`w-full rounded-lg px-3.5 py-2.5 text-sm border focus:outline-none focus:border-[#3454d1] ${input}`}
+              className={`w-full rounded-lg px-3.5 py-2.5 text-sm border focus:outline-none focus:border-acc ${input}`}
               required
               minLength={3}
             />
@@ -159,7 +159,7 @@ export const AuthGate: React.FC = () => {
               placeholder={isSetup ? "Senha (mín. 8 caracteres)" : "Senha"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={`w-full rounded-lg px-3.5 py-2.5 text-sm border focus:outline-none focus:border-[#3454d1] ${input}`}
+              className={`w-full rounded-lg px-3.5 py-2.5 text-sm border focus:outline-none focus:border-acc ${input}`}
               required
               minLength={8}
             />
@@ -170,16 +170,16 @@ export const AuthGate: React.FC = () => {
                 placeholder="Repita a senha"
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                className={`w-full rounded-lg px-3.5 py-2.5 text-sm border focus:outline-none focus:border-[#3454d1] ${input}`}
+                className={`w-full rounded-lg px-3.5 py-2.5 text-sm border focus:outline-none focus:border-acc ${input}`}
                 required
                 minLength={8}
               />
             )}
-            {error && <p className="text-xs text-[#ea4d4d]">{error}</p>}
+            {error && <p className="text-xs text-danger-ink">{error}</p>}
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-2.5 rounded-lg bg-[#3454d1] hover:bg-[#2945b8] text-white text-sm font-bold disabled:opacity-50"
+              className="w-full py-2.5 rounded-lg bg-acc hover:bg-acc/90 text-on-acc text-sm font-bold disabled:opacity-50"
             >
               {busy ? "Aguarde..." : isSetup ? "Criar usuário e entrar" : "Entrar"}
             </button>

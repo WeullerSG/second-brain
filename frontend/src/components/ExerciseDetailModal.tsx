@@ -79,7 +79,7 @@ export const ExerciseDetailModal: React.FC<Props> = ({ exercise, darkMode, onClo
               allowFullScreen
             />
           ) : (
-            <ExerciseAnimation images={exercise.image_urls} alt={exercise.name} className="w-full aspect-video" intervalMs={1000} />
+            <ExerciseAnimation images={exercise.image_urls} alt={exercise.name} className="w-full aspect-[4/3] sm:aspect-video" fit="contain" intervalMs={1000} />
           )}
           <button
             onClick={onClose}

@@ -38,14 +38,14 @@ export const StatementHistorySection: React.FC<
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
 
   const cardSurface = darkMode
-    ? "bg-[#182235] border-slate-800 text-slate-100"
-    : "bg-white border-slate-200/90 text-[#283c50]";
+    ? "bg-surface border-slate-800 text-slate-100"
+    : "bg-white border-slate-200/90 text-label";
   const subtleSurface = darkMode
     ? "bg-slate-900/70 border-slate-800"
-    : "bg-[#f8fafc] border-slate-200/80";
+    : "bg-field border-slate-200/80";
   const inputSurface = darkMode
-    ? "bg-[#0f172a] border-slate-700 text-slate-100 placeholder-slate-500"
-    : "bg-[#f8fafc] border-slate-200 text-[#283c50] placeholder-slate-400";
+    ? "bg-field border-slate-700 text-slate-100 placeholder-slate-500"
+    : "bg-field border-slate-200 text-label placeholder-slate-400";
 
   const items = statementHistory?.extracted_items ?? [];
   const memoryStatements = statementHistory?.memory_statements ?? [];
@@ -156,7 +156,7 @@ export const StatementHistorySection: React.FC<
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         <div className={`duralux-card rounded-xl border p-5 ${cardSurface}`}>
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-full bg-[#3454d1]/10 text-[#3454d1] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-full bg-acc/10 text-acc-ink flex items-center justify-center shrink-0">
               <FileText className="w-5 h-5" />
             </div>
             <div>
@@ -171,21 +171,21 @@ export const StatementHistorySection: React.FC<
           <div className="mt-4 pt-3 border-t border-dashed border-slate-200 dark:border-slate-800">
             <div className="flex justify-between text-xs mb-1">
               <span className="text-slate-400">Indexação Vetorial</span>
-              <span className="font-bold text-[#3454d1]">100%</span>
+              <span className="font-bold text-acc-ink">100%</span>
             </div>
             <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-              <div className="h-full bg-[#3454d1] rounded-full w-full" />
+              <div className="h-full bg-acc rounded-full w-full" />
             </div>
           </div>
         </div>
 
         <div className={`duralux-card rounded-xl border p-5 ${cardSurface}`}>
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-full bg-[#ea4d4d]/15 text-[#ea4d4d] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-full bg-danger/15 text-danger-ink flex items-center justify-center shrink-0">
               <CreditCard className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-xl font-extrabold text-[#ea4d4d]">
+              <div className="text-xl font-extrabold text-danger-ink">
                 R${" "}
                 {totalAmount.toLocaleString("pt-BR", {
                   minimumFractionDigits: 2,
@@ -199,13 +199,13 @@ export const StatementHistorySection: React.FC<
           <div className="mt-4 pt-3 border-t border-dashed border-slate-200 dark:border-slate-800">
             <div className="flex justify-between text-xs mb-1">
               <span className="text-slate-400">Gastos Extraídos</span>
-              <span className="font-bold text-[#ea4d4d]">
+              <span className="font-bold text-danger-ink">
                 {statementHistory?.total_extracted_items ?? 0} itens
               </span>
             </div>
             <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#ea4d4d] rounded-full"
+                className="h-full bg-danger rounded-full"
                 style={{ width: "76%" }}
               />
             </div>
@@ -214,7 +214,7 @@ export const StatementHistorySection: React.FC<
 
         <div className={`duralux-card rounded-xl border p-5 ${cardSurface}`}>
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-full bg-[#ffa21d]/15 text-[#ffa21d] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-full bg-warn/15 text-warn-ink flex items-center justify-center shrink-0">
               <Layers className="w-5 h-5" />
             </div>
             <div>
@@ -229,11 +229,11 @@ export const StatementHistorySection: React.FC<
           <div className="mt-4 pt-3 border-t border-dashed border-slate-200 dark:border-slate-800">
             <div className="flex justify-between text-xs mb-1">
               <span className="text-slate-400">Peso no Histórico</span>
-              <span className="font-bold text-[#ffa21d]">{topCatPct}%</span>
+              <span className="font-bold text-warn-ink">{topCatPct}%</span>
             </div>
             <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#ffa21d] rounded-full"
+                className="h-full bg-warn rounded-full"
                 style={{ width: `${topCatPct}%` }}
               />
             </div>
@@ -242,7 +242,7 @@ export const StatementHistorySection: React.FC<
 
         <div className={`duralux-card rounded-xl border p-5 ${cardSurface}`}>
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-full bg-[#17c666]/15 text-[#17c666] flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-full bg-ok/15 text-ok-ink flex items-center justify-center shrink-0">
               <Brain className="w-5 h-5" />
             </div>
             <div>
@@ -256,7 +256,7 @@ export const StatementHistorySection: React.FC<
             <button
               onClick={handleExtractWithAI}
               disabled={extractingAI}
-              className="flex-1 py-2 px-3 rounded-lg bg-[#3454d1] hover:bg-[#2945b8] disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+              className="flex-1 py-2 px-3 rounded-lg bg-acc hover:bg-acc/90 disabled:opacity-50 text-on-acc text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
             >
               <Sparkles className="w-3.5 h-3.5" />
               {extractingAI ? "Extraindo..." : "Sincronizar c/ IA"}
@@ -266,7 +266,7 @@ export const StatementHistorySection: React.FC<
       </div>
 
       {feedbackMsg && (
-        <div className="rounded-xl border border-[#3454d1]/30 bg-[#3454d1]/10 px-4 py-3 text-xs font-semibold text-[#3454d1] flex items-center justify-between">
+        <div className="rounded-xl border border-acc/30 bg-acc/10 px-4 py-3 text-xs font-semibold text-acc-ink flex items-center justify-between">
           <span>{feedbackMsg}</span>
           <button
             onClick={() => setFeedbackMsg(null)}
@@ -300,11 +300,11 @@ export const StatementHistorySection: React.FC<
                   : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
               }`}
             >
-              <Plus className="w-3.5 h-3.5 text-[#3454d1] shrink-0" />
+              <Plus className="w-3.5 h-3.5 text-acc-ink shrink-0" />
               Colar Texto de Fatura na Memória
             </button>
 
-            <label className="w-full sm:w-auto justify-center cursor-pointer bg-[#17c666] hover:brightness-95 text-white px-4 py-2.5 sm:py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm">
+            <label className="w-full sm:w-auto justify-center cursor-pointer bg-ok hover:brightness-95 text-on-acc px-4 py-2.5 sm:py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm">
               <Upload className="w-3.5 h-3.5 shrink-0" />
               {uploadingBill
                 ? "Indexando Fatura..."
@@ -325,7 +325,7 @@ export const StatementHistorySection: React.FC<
             onSubmit={handleSaveQuickPasteFatura}
             className={`p-4 rounded-xl border space-y-3 ${subtleSurface}`}
           >
-            <div className="text-xs font-bold text-[#3454d1]">
+            <div className="text-xs font-bold text-acc-ink">
               📋 Colar Itens de Fatura Anterior na Memória Core
             </div>
             <input
@@ -354,7 +354,7 @@ export const StatementHistorySection: React.FC<
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 rounded-lg bg-[#3454d1] text-white text-xs font-bold"
+                className="px-4 py-1.5 rounded-lg bg-acc text-on-acc text-xs font-bold"
               >
                 Salvar Fatura na Memória & Extrair Gastos
               </button>
@@ -396,7 +396,7 @@ export const StatementHistorySection: React.FC<
                     </div>
                     <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#3454d1] rounded-full"
+                        className="h-full bg-acc rounded-full"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -428,8 +428,8 @@ export const StatementHistorySection: React.FC<
                       <span
                         className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
                           stmt.source_type === "rag_document"
-                            ? "bg-[#17c666]/15 text-[#17c666]"
-                            : "bg-[#3454d1]/15 text-[#3454d1]"
+                            ? "bg-ok/15 text-ok-ink"
+                            : "bg-acc/15 text-acc-ink"
                         }`}
                       >
                         {stmt.source_type === "rag_document"
@@ -441,7 +441,7 @@ export const StatementHistorySection: React.FC<
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <div className="text-xs font-extrabold text-[#ea4d4d]">
+                      <div className="text-xs font-extrabold text-danger-ink">
                         R$ {stmt.total_amount.toFixed(2)}
                       </div>
                       <div className="text-[10px] text-slate-400">
@@ -535,17 +535,17 @@ export const StatementHistorySection: React.FC<
                         <span className="text-[10px] font-semibold text-slate-400">
                           {item.date}
                         </span>
-                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-[#3454d1]/10 text-[#3454d1]">
+                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-acc/10 text-acc-ink">
                           {item.category}
                         </span>
                         {item.is_installment && (
-                          <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-[#ffa21d]/20 text-[#ffa21d]">
+                          <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-warn/20 text-warn-ink">
                             Parcela {item.current_installment}/{item.total_installments}
                           </span>
                         )}
                       </div>
                     </div>
-                    <span className="font-extrabold text-xs text-[#ea4d4d] whitespace-nowrap shrink-0">
+                    <span className="font-extrabold text-xs text-danger-ink whitespace-nowrap shrink-0">
                       R$ {item.amount.toFixed(2)}
                     </span>
                   </div>
@@ -555,12 +555,12 @@ export const StatementHistorySection: React.FC<
                     {item.source_type !== "finance_record" ? (
                       <button
                         onClick={() => handleImportSingleItem(item)}
-                        className="px-2.5 py-1 rounded-lg bg-[#3454d1]/10 text-[#3454d1] font-bold shrink-0"
+                        className="px-2.5 py-1 rounded-lg bg-acc/10 text-acc-ink font-bold shrink-0"
                       >
                         + Lançar
                       </button>
                     ) : (
-                      <span className="inline-flex items-center gap-1 font-bold text-[#17c666] shrink-0">
+                      <span className="inline-flex items-center gap-1 font-bold text-ok-ink shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Registrado
                       </span>
@@ -615,7 +615,7 @@ export const StatementHistorySection: React.FC<
                             {item.title}
                           </span>
                           {item.is_installment && (
-                            <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-[#ffa21d]/20 text-[#ffa21d]">
+                            <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-warn/20 text-warn-ink">
                               Parcela {item.current_installment}/
                               {item.total_installments}
                             </span>
@@ -628,7 +628,7 @@ export const StatementHistorySection: React.FC<
                         )}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#3454d1]/10 text-[#3454d1]">
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-acc/10 text-acc-ink">
                           {item.category}
                         </span>
                       </td>
@@ -636,28 +636,28 @@ export const StatementHistorySection: React.FC<
                         <span
                           className={`inline-flex items-center gap-1 text-[11px] font-semibold ${
                             item.source_type === "rag_document"
-                              ? "text-[#17c666]"
+                              ? "text-ok-ink"
                               : item.source_type === "core_memory"
-                              ? "text-[#3454d1]"
+                              ? "text-acc-ink"
                               : "text-slate-400"
                           }`}
                         >
                           {item.source_name}
                         </span>
                       </td>
-                      <td className="py-3 px-4 font-extrabold text-[#ea4d4d] whitespace-nowrap">
+                      <td className="py-3 px-4 font-extrabold text-danger-ink whitespace-nowrap">
                         R$ {item.amount.toFixed(2)}
                       </td>
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         {item.source_type !== "finance_record" ? (
                           <button
                             onClick={() => handleImportSingleItem(item)}
-                            className="px-2.5 py-1 rounded-lg bg-[#3454d1]/10 hover:bg-[#3454d1] text-[#3454d1] hover:text-white text-[11px] font-bold transition-colors"
+                            className="px-2.5 py-1 rounded-lg bg-acc/10 hover:bg-acc text-acc-ink hover:text-on-acc text-[11px] font-bold transition-colors"
                           >
                             + Lançar
                           </button>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#17c666]">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-ok-ink">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             Registrado
                           </span>

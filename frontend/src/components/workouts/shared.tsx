@@ -104,7 +104,7 @@ export const MuscleDot: React.FC<{ group: string; size?: number }> = ({ group, s
 );
 
 export const SectionHeader: React.FC<{ title: string; action?: React.ReactNode }> = ({ title, action }) => (
-  <div className="flex items-end justify-between" style={{ margin: "22px 16px 7px" }}>
+  <div className="flex items-center justify-between gap-3" style={{ margin: "18px 16px 4px", minHeight: 34 }}>
     <h4 className="og-sec" style={{ margin: 0 }}>
       {title}
     </h4>
@@ -169,6 +169,6 @@ export const Stat: React.FC<{ value: React.ReactNode; label: string; color?: str
     <div className="og-title2 og-num truncate" style={color ? { color } : undefined}>
       {value}
     </div>
-    <div className="og-cap og-l2 truncate">{label}</div>
+    <div className="og-cap og-l2 leading-snug">{label}</div>
   </div>
 );

@@ -40,8 +40,8 @@ export const PaymentAndUsageChart: React.FC<PaymentChartProps> = ({
     <div
       className={`duralux-card rounded-xl border flex flex-col justify-between ${
         darkMode
-          ? "bg-[#182235] border-slate-800 text-slate-100"
-          : "bg-white border-slate-200/90 text-[#283c50]"
+          ? "bg-surface border-slate-800 text-slate-100"
+          : "bg-white border-slate-200/90 text-label"
       }`}
     >
       {/* Header do Card Duralux */}
@@ -61,11 +61,11 @@ export const PaymentAndUsageChart: React.FC<PaymentChartProps> = ({
 
         <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] sm:text-xs font-medium">
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#3454d1]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-acc" />
             Entradas
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#ea4d4d]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-danger" />
             Saídas
           </span>
         </div>
@@ -99,18 +99,18 @@ export const PaymentAndUsageChart: React.FC<PaymentChartProps> = ({
                 className="relative z-10 flex-1 flex flex-col items-center group"
               >
                 {/* Tooltip no hover */}
-                <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-9 bg-[#283c50] text-white text-[10px] px-2 py-1 rounded shadow-md whitespace-nowrap pointer-events-none">
+                <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-9 bg-surface3 text-white text-[10px] px-2 py-1 rounded shadow-md whitespace-nowrap pointer-events-none">
                   +R$ {m.income.toFixed(0)} / -R$ {m.expense.toFixed(0)}
                 </div>
 
                 <div className="flex items-end gap-1.5 sm:gap-2 h-[175px]">
                   <div
                     style={{ height: `${incHeight}px` }}
-                    className="w-3 sm:w-4 rounded-t-md bg-[#3454d1] transition-all duration-300 group-hover:brightness-110"
+                    className="w-3 sm:w-4 rounded-t-md bg-acc transition-all duration-300 group-hover:brightness-110"
                   />
                   <div
                     style={{ height: `${expHeight}px` }}
-                    className="w-3 sm:w-4 rounded-t-md bg-[#ea4d4d]/85 transition-all duration-300 group-hover:brightness-110"
+                    className="w-3 sm:w-4 rounded-t-md bg-danger/85 transition-all duration-300 group-hover:brightness-110"
                   />
                 </div>
                 <span className="text-[11px] font-semibold text-slate-400 mt-2.5">
@@ -181,11 +181,11 @@ export const MemoryDonutChart: React.FC<MemoryDonutProps> = ({
   const totalItems = Math.max(1, facts + chunks + finRecs + acadTasks + ftCount);
 
   const items = [
-    { label: "Core Memory (Fatos)", count: facts, color: "#3454d1" },
-    { label: "Chunks RAG Vetorizados", count: chunks, color: "#17c666" },
-    { label: "Registros Financeiros", count: finRecs, color: "#ffa21d" },
-    { label: "Atividades Faculdade", count: acadTasks, color: "#ea4d4d" },
-    { label: "Exemplos Fine-Tune", count: ftCount, color: "#3dc7be" },
+    { label: "Core Memory (Fatos)", count: facts, color: "rgb(var(--c-acc))" },
+    { label: "Chunks RAG Vetorizados", count: chunks, color: "rgb(var(--c-ok))" },
+    { label: "Registros Financeiros", count: finRecs, color: "rgb(var(--c-warn))" },
+    { label: "Atividades Faculdade", count: acadTasks, color: "rgb(var(--c-danger))" },
+    { label: "Exemplos Fine-Tune", count: ftCount, color: "rgb(var(--c-info))" },
   ];
 
   // Cálculo dos arcos do SVG Donut
@@ -197,8 +197,8 @@ export const MemoryDonutChart: React.FC<MemoryDonutProps> = ({
     <div
       className={`duralux-card rounded-xl border flex flex-col justify-between ${
         darkMode
-          ? "bg-[#182235] border-slate-800 text-slate-100"
-          : "bg-white border-slate-200/90 text-[#283c50]"
+          ? "bg-surface border-slate-800 text-slate-100"
+          : "bg-white border-slate-200/90 text-label"
       }`}
     >
       <div
@@ -214,7 +214,7 @@ export const MemoryDonutChart: React.FC<MemoryDonutProps> = ({
             Distribuição Híbrida (SQL + Vetores RAG)
           </p>
         </div>
-        <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#3454d1]/10 text-[#3454d1]">
+        <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-acc/10 text-acc-ink">
           {telemetry?.memory_stats.total_files_uploaded ?? 0} arquivos
         </span>
       </div>
@@ -228,7 +228,7 @@ export const MemoryDonutChart: React.FC<MemoryDonutProps> = ({
               cy="80"
               r={radius}
               fill="transparent"
-              stroke={darkMode ? "#1e293b" : "#f1f5f9"}
+              stroke={"rgb(var(--c-field))"}
               strokeWidth="18"
             />
             {items.map((item) => {

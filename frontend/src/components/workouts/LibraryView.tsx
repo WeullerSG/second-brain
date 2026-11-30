@@ -41,7 +41,7 @@ export const LibraryView: React.FC<Props> = ({ exercises, hasLiveWorkout, onOpen
 
   return (
     <div className="pb-28">
-      <div className="og-glass sticky z-10 px-4 pt-3 pb-2" style={{ top: 49 }}>
+      <div className="px-4 pt-3 pb-1">
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Search className="w-4 h-4 og-l3 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -182,7 +182,7 @@ const NewExerciseSheet: React.FC<{ onClose: () => void; onSaved: () => Promise<v
       title="Novo exercício"
       onClose={onClose}
       footer={
-        <button className="og-btn block" disabled={saving || !name.trim() || !instructions.trim()} onClick={save}>
+        <button className="og-btn full" disabled={saving || !name.trim() || !instructions.trim()} onClick={save}>
           {saving ? "Salvando..." : "Salvar na biblioteca"}
         </button>
       }

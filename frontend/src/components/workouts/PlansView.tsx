@@ -251,12 +251,12 @@ export const PlansView: React.FC<Props> = ({
               </div>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <label className="flex items-center gap-2 og-subhead">
+              <label className="flex items-center gap-2 og-subhead shrink-0">
                 <input type="checkbox" checked={routineCardio} onChange={(e) => setRoutineCardio(e.target.checked)} className="w-5 h-5 accent-[var(--acc)]" />
-                Incluir cardio
+                Cardio
               </label>
               {routineCardio && (
-                <div className="og-seg" style={{ width: 220 }}>
+                <div className="og-seg flex-1" style={{ maxWidth: 260 }}>
                   {[10, 15, 20, 30].map((m) => (
                     <button key={m} className={routineCardioMinutes === m ? "on" : ""} onClick={() => setRoutineCardioMinutes(m)}>
                       {m}′
@@ -265,7 +265,7 @@ export const PlansView: React.FC<Props> = ({
                 </div>
               )}
             </div>
-            <button className="og-btn block" disabled={savingRoutine} onClick={generateRoutine}>
+            <button className="og-btn full" disabled={savingRoutine} onClick={generateRoutine}>
               <Sparkles className="w-4 h-4" /> {savingRoutine ? "Gerando..." : routine.length ? "Gerar nova rotina" : "Gerar rotina"}
             </button>
             <p className="og-cap og-l2">O app monta uma ficha por dia, e a sugestão do Início passa a seguir essa rotina.</p>
@@ -502,7 +502,7 @@ const ManualPlanSheet: React.FC<{ exercises: WorkoutExercise[]; onClose: () => v
       title="Nova ficha"
       onClose={onClose}
       footer={
-        <button className="og-btn block" disabled={saving || !title.trim() || items.length === 0} onClick={save}>
+        <button className="og-btn full" disabled={saving || !title.trim() || items.length === 0} onClick={save}>
           {saving ? "Salvando..." : `Salvar ficha (${items.length})`}
         </button>
       }
@@ -593,7 +593,7 @@ const ManualPlanSheet: React.FC<{ exercises: WorkoutExercise[]; onClose: () => v
             ))}
           </div>
         )}
-        <button className="og-btn tint block" onClick={() => setPicking(true)}>
+        <button className="og-btn tint full" onClick={() => setPicking(true)}>
           <Plus className="w-4 h-4" /> Adicionar exercícios
         </button>
       </div>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Dumbbell, Maximize2 } from "lucide-react";
+import { Dumbbell } from "lucide-react";
 
 interface Props {
   images?: string[] | null;
@@ -8,6 +8,8 @@ interface Props {
   className?: string;
   /** Intervalo entre as fotos, em ms. */
   intervalMs?: number;
+  /** "contain" mostra a foto inteira; "cover" preenche a miniatura. */
+  fit?: "cover" | "contain";
   /** Ao tocar, abre o detalhe do exercício. */
   onClick?: () => void;
 }
@@ -21,6 +23,7 @@ export const ExerciseAnimation: React.FC<Props> = ({
   alt,
   className = "w-14 h-14 rounded-lg",
   intervalMs = 900,
+  fit = "cover",
   onClick,
 }) => {
   const list = (images || []).filter(Boolean);
@@ -39,7 +42,7 @@ export const ExerciseAnimation: React.FC<Props> = ({
   if (list.length === 0 || failed) {
     content = (
       <div
-        className={`${className} shrink-0 bg-slate-200/70 dark:bg-slate-800 text-slate-400 flex items-center justify-center`}
+        className={`${className} og-thumb shrink-0 flex items-center justify-center`}
         aria-label={alt}
       >
         <Dumbbell className="w-1/3 h-1/3" />
@@ -47,7 +50,7 @@ export const ExerciseAnimation: React.FC<Props> = ({
     );
   } else {
     content = (
-    <div className={`${className} shrink-0 relative overflow-hidden bg-white`}>
+    <div className={`${className} og-thumb shrink-0 relative overflow-hidden`}>
       {list.map((src, i) => (
         <img
           key={src}
@@ -56,7 +59,7 @@ export const ExerciseAnimation: React.FC<Props> = ({
           loading="lazy"
           decoding="async"
           onError={() => setFailed(true)}
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+          className={`absolute inset-0 w-full h-full ${fit === "contain" ? "object-contain" : "object-cover"} transition-opacity duration-300 ${
             i === frame ? "opacity-100" : "opacity-0"
           }`}
         />
@@ -71,14 +74,11 @@ export const ExerciseAnimation: React.FC<Props> = ({
       type="button"
       onClick={onClick}
       title={`Ver como fazer: ${alt}`}
-      className={`relative shrink-0 group rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#3454d1] ${
+      className={`relative shrink-0 group rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--acc)] ${
         className.includes("w-full") ? "block w-full" : ""
       }`}
     >
       {content}
-      <span className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-black/55 text-white flex items-center justify-center opacity-80 group-hover:opacity-100">
-        <Maximize2 className="w-3 h-3" />
-      </span>
     </button>
   );
 };

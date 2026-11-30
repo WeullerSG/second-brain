@@ -576,7 +576,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
             key={conv.id}
             className={`group flex items-center gap-1 rounded-lg border text-xs ${
               conv.id === activeConversationId
-                ? "border-[#3454d1] bg-[#3454d1]/10"
+                ? "border-acc bg-acc/10"
                 : "border-transparent hover:border-slate-300 dark:hover:border-slate-700"
             }`}
           >
@@ -598,7 +598,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
             <button
               onClick={() => deleteConversation(conv)}
               title="Excluir conversa"
-              className="p-2 text-slate-400 hover:text-[#ea4d4d] shrink-0"
+              className="p-2 text-slate-400 hover:text-danger-ink shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -608,16 +608,16 @@ export default function App({ username, onLogout }: { username: string; onLogout
     );
 
   // Duralux Theme Classes
-  const bgCanvas = darkMode ? "bg-[#0f172a] text-slate-100" : "bg-[#f4f6f9] text-[#283c50]";
+  const bgCanvas = "bg-canvas text-label";
   const cardSurface = darkMode
-    ? "bg-[#182235] border-slate-800 text-slate-100"
-    : "bg-white border-slate-200/90 text-[#283c50]";
+    ? "bg-surface border-slate-800 text-slate-100"
+    : "bg-white border-slate-200/90 text-label";
   const inputSurface = darkMode
-    ? "bg-[#0f172a] border-slate-700 text-slate-100 placeholder-slate-500"
-    : "bg-[#f8fafc] border-slate-200 text-[#283c50] placeholder-slate-400";
+    ? "bg-field border-slate-700 text-slate-100 placeholder-slate-500"
+    : "bg-field border-slate-200 text-label placeholder-slate-400";
   const subtleSurface = darkMode
     ? "bg-slate-900/70 border-slate-800"
-    : "bg-[#f8fafc] border-slate-200/80";
+    : "bg-field border-slate-200/80";
 
   const pendingTasksCount = tasks.filter((t) => t.status !== "done").length;
   const doneTasksCount = tasks.filter((t) => t.status === "done").length;
@@ -646,7 +646,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
   };
 
   return (
-    <div className={`min-h-screen w-full overflow-x-hidden flex flex-col md:flex-row ${bgCanvas} transition-colors duration-200`}>
+    <div className={`min-h-screen w-full overflow-x-clip flex flex-col md:flex-row ${bgCanvas} transition-colors duration-200`}>
       {/* =====================================================================
           MOBILE SLIDE-OVER DRAWER MENU (< md)
       ====================================================================== */}
@@ -659,19 +659,19 @@ export default function App({ username, onLogout }: { username: string; onLogout
           <div
             className={`relative w-[280px] max-w-[82vw] h-full flex flex-col justify-between p-4 overflow-y-auto z-10 border-r shadow-2xl ${
               darkMode
-                ? "bg-[#182235] border-slate-800 text-slate-100"
-                : "bg-white border-slate-200 text-[#283c50]"
+                ? "bg-surface border-slate-800 text-slate-100"
+                : "bg-white border-slate-200 text-label"
             }`}
           >
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-[#3454d1] flex items-center justify-center text-white font-extrabold text-base">
+                  <div className="w-8 h-8 rounded-lg bg-acc flex items-center justify-center text-on-acc font-extrabold text-base">
                     B
                   </div>
                   <div className="leading-tight">
                     <div className="font-extrabold text-sm tracking-wider uppercase">
-                      SECOND <span className="text-[#3454d1]">BRAIN</span>
+                      SECOND <span className="text-acc-ink">BRAIN</span>
                     </div>
                     <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
                       Duralux Mobile
@@ -743,7 +743,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                       }}
                       className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-bold transition-all ${
                         active
-                          ? "bg-[#3454d1] text-white shadow-xs"
+                          ? "bg-acc text-on-acc shadow-xs"
                           : darkMode
                           ? "text-slate-300 hover:bg-slate-800"
                           : "text-slate-600 hover:bg-slate-100"
@@ -764,7 +764,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   e.preventDefault();
                   api.downloadFineTuneExport().catch((err) => window.alert(err.message));
                 }}
-                className="w-full py-2.5 px-3 rounded-lg bg-[#3454d1]/10 text-[#3454d1] font-bold text-xs flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 px-3 rounded-lg bg-acc/10 text-acc-ink font-bold text-xs flex items-center justify-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 Baixar Dataset SFT (.jsonl)
@@ -778,12 +778,12 @@ export default function App({ username, onLogout }: { username: string; onLogout
           DURALUX SIDEBAR NAVIGATION (nxl-navigation)
       ====================================================================== */}
       <aside
-        className={`hidden md:flex flex-col justify-between shrink-0 border-r transition-all duration-200 select-none z-30 ${
+        className={`hidden md:flex flex-col justify-between shrink-0 border-r md:sticky md:top-0 md:h-screen app-glass transition-all duration-200 select-none z-30 ${
           sidebarCollapsed ? "w-[80px]" : "w-[270px]"
         } ${
           darkMode
-            ? "bg-[#182235] border-slate-800 text-slate-200"
-            : "bg-white border-slate-200/90 text-[#283c50]"
+            ? "bg-surface border-slate-800 text-slate-200"
+            : "bg-white border-slate-200/90 text-label"
         }`}
       >
         <div>
@@ -793,14 +793,14 @@ export default function App({ username, onLogout }: { username: string; onLogout
               darkMode ? "border-slate-800" : "border-slate-100"
             }`}
           >
-            <div className="w-9 h-9 rounded-lg bg-[#3454d1] flex items-center justify-center text-white font-extrabold text-lg shadow-md shadow-[#3454d1]/25 shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-acc flex items-center justify-center text-on-acc font-extrabold text-lg shadow-md shadow-acc/25 shrink-0">
               B
             </div>
             {!sidebarCollapsed && (
               <div className="leading-tight overflow-hidden">
                 <div className="font-extrabold text-[15px] tracking-wider uppercase flex items-center gap-1.5">
                   <span>SECOND</span>
-                  <span className="text-[#3454d1]">BRAIN</span>
+                  <span className="text-acc-ink">BRAIN</span>
                 </div>
                 <span className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">
                   Duralux AI Workspace
@@ -820,14 +820,14 @@ export default function App({ username, onLogout }: { username: string; onLogout
                     label: "Visão Geral",
                     icon: LayoutDashboard,
                     badge: "CRM",
-                    badgeColor: "bg-[#3454d1]/10 text-[#3454d1]",
+                    badgeColor: "bg-acc/10 text-acc-ink",
                   },
                   {
                     id: "chat",
                     label: "Agente Gemini",
                     icon: MessageSquare,
                     badge: "IA",
-                    badgeColor: "bg-[#17c666]/15 text-[#17c666]",
+                    badgeColor: "bg-ok/15 text-ok-ink",
                   },
                 ],
               },
@@ -839,28 +839,28 @@ export default function App({ username, onLogout }: { username: string; onLogout
                     label: "Treinos & Academia",
                     icon: Dumbbell,
                     badge: workoutsSummary ? `${workoutsSummary.days_trained_total}d` : "IA",
-                    badgeColor: "bg-[#17c666]/15 text-[#17c666]",
+                    badgeColor: "bg-ok/15 text-ok-ink",
                   },
                   {
                     id: "agenda",
                     label: "Agenda & Notificações",
                     icon: Calendar,
                     badge: `${schedules.filter((s) => s.enabled).length}`,
-                    badgeColor: "bg-[#3454d1]/15 text-[#3454d1]",
+                    badgeColor: "bg-acc/15 text-acc-ink",
                   },
                   {
                     id: "finances",
                     label: "Finanças & Cartões",
                     icon: Wallet,
                     badge: finance ? `${finance.records.length}` : "3",
-                    badgeColor: "bg-[#ffa21d]/15 text-[#ffa21d]",
+                    badgeColor: "bg-warn/15 text-warn-ink",
                   },
                   {
                     id: "academic",
                     label: "Faculdade & Prazos",
                     icon: GraduationCap,
                     badge: `${pendingTasksCount}`,
-                    badgeColor: "bg-[#ea4d4d]/15 text-[#ea4d4d]",
+                    badgeColor: "bg-danger/15 text-danger-ink",
                   },
                 ],
               },
@@ -872,21 +872,21 @@ export default function App({ username, onLogout }: { username: string; onLogout
                     label: "Agentes IA",
                     icon: Bot,
                     badge: `${agents.filter((a) => a.enabled).length}`,
-                    badgeColor: "bg-[#3454d1]/15 text-[#3454d1]",
+                    badgeColor: "bg-acc/15 text-acc-ink",
                   },
                   {
                     id: "memory",
                     label: "Memória & RAG",
                     icon: Database,
                     badge: `${memories.length + documents.length}`,
-                    badgeColor: "bg-[#3454d1]/10 text-[#3454d1]",
+                    badgeColor: "bg-acc/10 text-acc-ink",
                   },
                   {
                     id: "telemetry",
                     label: "Monitoramento & Uso",
                     icon: Activity,
                     badge: "Live",
-                    badgeColor: "bg-[#3dc7be]/15 text-[#3dc7be]",
+                    badgeColor: "bg-info/15 text-info-ink",
                   },
                 ],
               },
@@ -908,17 +908,17 @@ export default function App({ username, onLogout }: { username: string; onLogout
                       className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] font-semibold transition-all ${
                         active
                           ? darkMode
-                            ? "bg-[#3454d1]/20 text-white border-l-4 border-[#3454d1]"
-                            : "bg-[#3454d1]/10 text-[#3454d1] border-l-4 border-[#3454d1]"
+                            ? "bg-acc/15 text-white"
+                            : "bg-acc/15 text-acc-ink"
                           : darkMode
                           ? "text-slate-400 hover:bg-slate-800/70 hover:text-slate-100"
-                          : "text-slate-600 hover:bg-slate-100/80 hover:text-[#283c50]"
+                          : "text-slate-600 hover:bg-slate-100/80 hover:text-label"
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <Icon
                           className={`w-4 h-4 shrink-0 ${
-                            active ? "text-[#3454d1]" : "text-slate-400"
+                            active ? "text-acc-ink" : "text-slate-400"
                           }`}
                         />
                         {!sidebarCollapsed && (
@@ -947,10 +947,10 @@ export default function App({ username, onLogout }: { username: string; onLogout
               className={`rounded-xl p-4 border text-center space-y-2.5 ${
                 darkMode
                   ? "bg-slate-900/90 border-slate-800"
-                  : "bg-[#f8fafc] border-slate-200/80"
+                  : "bg-field border-slate-200/80"
               }`}
             >
-              <div className="w-10 h-10 rounded-full bg-[#3454d1]/10 text-[#3454d1] flex items-center justify-center mx-auto">
+              <div className="w-10 h-10 rounded-full bg-acc/10 text-acc-ink flex items-center justify-center mx-auto">
                 <HardDrive className="w-5 h-5" />
               </div>
               <div>
@@ -962,7 +962,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
               </div>
               <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#3454d1] rounded-full"
+                  className="h-full bg-acc rounded-full"
                   style={{ width: "68%" }}
                 />
               </div>
@@ -972,7 +972,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   e.preventDefault();
                   api.downloadFineTuneExport().catch((err) => window.alert(err.message));
                 }}
-                className="w-full py-2 px-3 rounded-lg bg-[#3454d1] hover:bg-[#2945b8] text-white font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+                className="w-full py-2 px-3 rounded-lg bg-acc hover:bg-acc/90 text-on-acc font-semibold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 Baixar Dataset SFT
@@ -988,9 +988,9 @@ export default function App({ username, onLogout }: { username: string; onLogout
       <div className="flex-1 flex flex-col min-w-0 pb-24 md:pb-8">
         {/* DURALUX TOP HEADER BAR (h-14 md:h-16) */}
         <header
-          className={`h-14 md:h-16 px-3 sm:px-4 md:px-6 border-b flex items-center justify-between gap-2 sticky top-0 z-20 ${
+          className={`shrink-0 h-14 md:h-16 px-3 sm:px-4 md:px-6 border-b flex items-center justify-between gap-2 sticky top-0 z-20 app-glass ${
             darkMode
-              ? "bg-[#182235]/95 border-slate-800"
+              ? "bg-surface/95 border-slate-800"
               : "bg-white/95 border-slate-200/90"
           } backdrop-blur`}
         >
@@ -1014,11 +1014,11 @@ export default function App({ username, onLogout }: { username: string; onLogout
               onClick={() => setActiveTab("overview")}
               className="md:hidden flex items-center gap-2 cursor-pointer min-w-0"
             >
-              <div className="w-7 h-7 rounded-lg bg-[#3454d1] flex items-center justify-center text-white font-extrabold text-xs shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-acc flex items-center justify-center text-on-acc font-extrabold text-xs shrink-0">
                 B
               </div>
               <span className="font-extrabold text-xs tracking-wider uppercase whitespace-nowrap">
-                SECOND <span className="text-[#3454d1]">BRAIN</span>
+                SECOND <span className="text-acc-ink">BRAIN</span>
               </span>
             </div>
 
@@ -1056,7 +1056,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
 
             <button
               onClick={() => setActiveTab("chat")}
-              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#3454d1]/10 text-[#3454d1] hover:bg-[#3454d1] hover:text-white text-xs font-bold transition-colors"
+              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-acc/10 text-acc-ink hover:bg-acc hover:text-on-acc text-xs font-bold transition-colors"
             >
               <Sparkles className="w-3.5 h-3.5" />
               Perguntar ao Gemini
@@ -1116,7 +1116,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
               }`}
             >
               <Bell className="w-4 h-4" />
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#ea4d4d] text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-danger text-white text-[10px] font-bold flex items-center justify-center">
                 {schedules.filter((s) => s.enabled).length}
               </span>
             </button>
@@ -1128,10 +1128,10 @@ export default function App({ username, onLogout }: { username: string; onLogout
               }`}
             >
               <div className="relative">
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-[#3454d1] to-[#3dc7be] text-white font-bold text-xs flex items-center justify-center">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-acc to-info text-white font-bold text-xs flex items-center justify-center">
                   W
                 </div>
-                <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#17c666] border-2 border-white dark:border-slate-900 absolute -bottom-0.5 -right-0.5" />
+                <span className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-ok border-2 border-white dark:border-slate-900 absolute -bottom-0.5 -right-0.5" />
               </div>
               <div className="hidden sm:block leading-tight">
                 <div className="text-xs font-bold capitalize">{username}</div>
@@ -1147,7 +1147,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
         <div
           className={`px-3 sm:px-4 md:px-6 py-2.5 sm:py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${
             darkMode
-              ? "bg-[#182235]/60 border-slate-800"
+              ? "bg-surface/60 border-slate-800"
               : "bg-white border-slate-200/80"
           }`}
         >
@@ -1159,7 +1159,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
             <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 font-medium truncate">
               <span>Home</span>
               <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-              <span className="text-[#3454d1] font-semibold truncate">
+              <span className="text-acc-ink font-semibold truncate">
                 {tabTitles[activeTab].section}
               </span>
             </div>
@@ -1174,12 +1174,12 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   : "border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
               }`}
             >
-              <Upload className="w-3.5 h-3.5 text-[#3454d1] shrink-0" />
+              <Upload className="w-3.5 h-3.5 text-acc-ink shrink-0" />
               <span className="hidden xs:inline sm:inline">Arquivo</span> RAG
             </button>
             <button
               onClick={() => setActiveTab("chat")}
-              className="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-[#3454d1] hover:bg-[#2945b8] text-white text-[11px] sm:text-xs font-semibold flex items-center gap-1 shadow-sm transition-colors"
+              className="px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-acc hover:bg-acc/90 text-on-acc text-[11px] sm:text-xs font-semibold flex items-center gap-1 shadow-sm transition-colors"
             >
               <Plus className="w-3.5 h-3.5 shrink-0" />
               Comando IA
@@ -1198,7 +1198,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
               <div className={`duralux-card rounded-xl border p-3.5 sm:p-5 ${cardSurface}`}>
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="hidden sm:flex w-11 h-11 rounded-full bg-[#3454d1]/10 text-[#3454d1] items-center justify-center shrink-0">
+                    <div className="hidden sm:flex w-11 h-11 rounded-full bg-acc/10 text-acc-ink items-center justify-center shrink-0">
                       <Wallet className="w-5 h-5" />
                     </div>
                     <div>
@@ -1221,7 +1221,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                     <span className="text-slate-400 font-medium">
                       Limite Cartões Disponível
                     </span>
-                    <span className="font-bold text-[#3454d1]">
+                    <span className="font-bold text-acc-ink">
                       R${" "}
                       {(
                         finance?.total_credit_available ??
@@ -1232,7 +1232,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#3454d1] rounded-full"
+                      className="h-full bg-acc rounded-full"
                       style={{
                         width: `${
                           finance?.total_credit_limit
@@ -1251,11 +1251,11 @@ export default function App({ username, onLogout }: { username: string; onLogout
               <div className={`duralux-card rounded-xl border p-3.5 sm:p-5 ${cardSurface}`}>
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="hidden sm:flex w-11 h-11 rounded-full bg-[#17c666]/15 text-[#17c666] items-center justify-center shrink-0">
+                    <div className="hidden sm:flex w-11 h-11 rounded-full bg-ok/15 text-ok-ink items-center justify-center shrink-0">
                       <CreditCard className="w-5 h-5" />
                     </div>
                     <div>
-                      <div className="text-base sm:text-xl font-extrabold tracking-tight leading-tight text-[#17c666]">
+                      <div className="text-base sm:text-xl font-extrabold tracking-tight leading-tight text-ok-ink">
                         R${" "}
                         {(
                           finance?.salary_forecast?.current_month_leftover ?? 0
@@ -1277,7 +1277,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                     <span className="text-slate-400 font-medium">
                       Parcelas + Cartão p/ Próx. Mês
                     </span>
-                    <span className="font-bold text-[#ffa21d]">
+                    <span className="font-bold text-warn-ink">
                       R${" "}
                       {(
                         finance?.salary_forecast
@@ -1287,7 +1287,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#17c666] rounded-full"
+                      className="h-full bg-ok rounded-full"
                       style={{
                         width: `${Math.max(
                           10,
@@ -1304,7 +1304,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
               <div className={`duralux-card rounded-xl border p-3.5 sm:p-5 ${cardSurface}`}>
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="hidden sm:flex w-11 h-11 rounded-full bg-[#17c666]/15 text-[#17c666] items-center justify-center shrink-0">
+                    <div className="hidden sm:flex w-11 h-11 rounded-full bg-ok/15 text-ok-ink items-center justify-center shrink-0">
                       <GraduationCap className="w-5 h-5" />
                     </div>
                     <div>
@@ -1324,13 +1324,13 @@ export default function App({ username, onLogout }: { username: string; onLogout
                     <span className="text-slate-400 font-medium">
                       Taxa de Conclusão do Semestre
                     </span>
-                    <span className="font-bold text-[#17c666]">
+                    <span className="font-bold text-ok-ink">
                       {tasksProgressPct}%
                     </span>
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#17c666] rounded-full"
+                      className="h-full bg-ok rounded-full"
                       style={{ width: `${tasksProgressPct}%` }}
                     />
                   </div>
@@ -1341,7 +1341,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
               <div className={`duralux-card rounded-xl border p-3.5 sm:p-5 ${cardSurface}`}>
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="hidden sm:flex w-11 h-11 rounded-full bg-[#ea4d4d]/15 text-[#ea4d4d] items-center justify-center shrink-0">
+                    <div className="hidden sm:flex w-11 h-11 rounded-full bg-danger/15 text-danger-ink items-center justify-center shrink-0">
                       <Brain className="w-5 h-5" />
                     </div>
                     <div>
@@ -1362,13 +1362,13 @@ export default function App({ username, onLogout }: { username: string; onLogout
                     <span className="text-slate-400 font-medium">
                       Espaço de Memória ({formatBytes(telemetry?.memory_stats.db_disk_bytes ?? 0)})
                     </span>
-                    <span className="font-bold text-[#ea4d4d]">
+                    <span className="font-bold text-danger-ink">
                       {telemetry?.memory_stats.total_rag_chunks ?? 0} chunks
                     </span>
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-[#ea4d4d] rounded-full"
+                      className="h-full bg-danger rounded-full"
                       style={{
                         width: `${Math.min(100, (telemetry?.memory_stats.total_rag_chunks ?? 0) / 5)}%`,
                       }}
@@ -1383,7 +1383,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
               className={`duralux-card rounded-xl border p-4 flex flex-col md:flex-row items-center gap-3 ${cardSurface}`}
             >
               <div className="flex items-center gap-2.5 shrink-0">
-                <div className="w-9 h-9 rounded-lg bg-[#3454d1] text-white flex items-center justify-center">
+                <div className="w-9 h-9 rounded-lg bg-acc text-on-acc flex items-center justify-center">
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
@@ -1408,11 +1408,11 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   placeholder="Ex: 'Gastei R$ 82 no mercado' ou 'Prova dia 22/11'..."
-                  className={`flex-1 min-w-0 rounded-lg px-3.5 py-2 text-xs border focus:outline-none focus:border-[#3454d1] ${inputSurface}`}
+                  className={`flex-1 min-w-0 rounded-lg px-3.5 py-2 text-xs border focus:outline-none focus:border-acc ${inputSurface}`}
                 />
                 <button
                   type="submit"
-                  className="bg-[#3454d1] hover:bg-[#2945b8] text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0"
+                  className="bg-acc hover:bg-acc/90 text-on-acc px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0"
                 >
                   <Send className="w-3.5 h-3.5" />
                   Executar
@@ -1453,7 +1453,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   </div>
                   <button
                     onClick={() => setActiveTab("finances")}
-                    className="text-xs font-bold text-[#3454d1] hover:underline flex items-center gap-1 shrink-0"
+                    className="text-xs font-bold text-acc-ink hover:underline flex items-center gap-1 shrink-0"
                   >
                     Ver Tudo <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
@@ -1475,8 +1475,8 @@ export default function App({ username, onLogout }: { username: string; onLogout
                         <span
                           className={`text-xs font-extrabold whitespace-nowrap ${
                             rec.record_type === "income"
-                              ? "text-[#17c666]"
-                              : "text-[#ea4d4d]"
+                              ? "text-ok-ink"
+                              : "text-danger-ink"
                           }`}
                         >
                           {rec.record_type === "income" ? "+" : "-"} R${" "}
@@ -1491,8 +1491,8 @@ export default function App({ username, onLogout }: { username: string; onLogout
                           }}
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             rec.status === "paid"
-                              ? "bg-[#17c666]/15 text-[#17c666]"
-                              : "bg-[#ffa21d]/15 text-[#ffa21d]"
+                              ? "bg-ok/15 text-ok-ink"
+                              : "bg-warn/15 text-warn-ink"
                           }`}
                         >
                           {rec.status === "paid" ? "Pago" : "Pendente"}
@@ -1536,8 +1536,8 @@ export default function App({ username, onLogout }: { username: string; onLogout
                           <td
                             className={`py-3.5 px-4 font-extrabold whitespace-nowrap ${
                               rec.record_type === "income"
-                                ? "text-[#17c666]"
-                                : "text-[#ea4d4d]"
+                                ? "text-ok-ink"
+                                : "text-danger-ink"
                             }`}
                           >
                             {rec.record_type === "income" ? "+" : "-"} R${" "}
@@ -1553,8 +1553,8 @@ export default function App({ username, onLogout }: { username: string; onLogout
                               }}
                               className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
                                 rec.status === "paid"
-                                  ? "bg-[#17c666]/15 text-[#17c666]"
-                                  : "bg-[#ffa21d]/15 text-[#ffa21d]"
+                                  ? "bg-ok/15 text-ok-ink"
+                                  : "bg-warn/15 text-warn-ink"
                               }`}
                             >
                               {rec.status === "paid" ? "Pago" : "Pendente"}
@@ -1584,7 +1584,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   </div>
                   <button
                     onClick={() => setActiveTab("academic")}
-                    className="text-xs font-bold text-[#3454d1] hover:underline flex items-center gap-1 shrink-0"
+                    className="text-xs font-bold text-acc-ink hover:underline flex items-center gap-1 shrink-0"
                   >
                     Gerenciar <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
@@ -1598,13 +1598,13 @@ export default function App({ username, onLogout }: { username: string; onLogout
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[#3454d1]/10 text-[#3454d1]">
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-acc/10 text-acc-ink">
                             {t.subject}
                           </span>
                           <span
                             className={`text-[10px] font-bold px-2 py-0.5 rounded ${
                               t.priority === "critical" || t.priority === "high"
-                                ? "bg-[#ea4d4d]/15 text-[#ea4d4d]"
+                                ? "bg-danger/15 text-danger-ink"
                                 : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"
                             }`}
                           >
@@ -1684,7 +1684,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
               </button>
               <button
                 onClick={startNewConversation}
-                className="text-xs font-bold px-3 py-2 rounded-lg bg-[#3454d1] text-white flex items-center gap-1"
+                className="text-xs font-bold px-3 py-2 rounded-lg bg-acc text-on-acc flex items-center gap-1"
               >
                 <Plus className="w-3.5 h-3.5" /> Nova
               </button>
@@ -1705,7 +1705,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   </span>
                   <button
                     onClick={() => setActiveTab("agents")}
-                    className="text-[11px] font-bold text-[#3454d1] hover:underline flex items-center gap-1"
+                    className="text-[11px] font-bold text-acc-ink hover:underline flex items-center gap-1"
                   >
                     <Bot className="w-3 h-3" /> Gerenciar Agentes
                   </button>
@@ -1721,7 +1721,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                           onClick={() => setSelectedAgentId(ag.id)}
                           className={`w-full flex items-center gap-2.5 p-2 rounded-lg border text-left text-xs transition-all ${
                             isSel
-                              ? "border-[#3454d1] bg-[#3454d1]/10"
+                              ? "border-acc bg-acc/10"
                               : "border-transparent hover:border-slate-300 dark:hover:border-slate-700"
                           }`}
                         >
@@ -1746,12 +1746,12 @@ export default function App({ username, onLogout }: { username: string; onLogout
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-bold text-sm flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4 text-[#3454d1]" />
+                    <MessageSquare className="w-4 h-4 text-acc-ink" />
                     Conversas Salvas
                   </h3>
                   <button
                     onClick={startNewConversation}
-                    className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-[#3454d1] text-white flex items-center gap-1"
+                    className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-acc text-on-acc flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5" /> Nova
                   </button>
@@ -1761,7 +1761,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
 
               <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
                 <h3 className="font-bold text-sm flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#3454d1]" />
+                  <Sparkles className="w-4 h-4 text-acc-ink" />
                   Comandos Rápidos do Agente
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -1782,7 +1782,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   <button
                     key={prompt}
                     onClick={() => handleSendMessage(prompt)}
-                    className={`w-full text-left text-xs p-2.5 rounded-lg border transition-all hover:border-[#3454d1] ${subtleSurface}`}
+                    className={`w-full text-left text-xs p-2.5 rounded-lg border transition-all hover:border-acc ${subtleSurface}`}
                   >
                     {prompt}
                   </button>
@@ -1796,7 +1796,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                     type="checkbox"
                     checked={saveForFinetune}
                     onChange={(e) => setSaveForFinetune(e.target.checked)}
-                    className="rounded border-slate-300 text-[#3454d1]"
+                    className="rounded border-slate-300 text-acc-ink"
                   />
                   <span className="text-slate-500 dark:text-slate-300">
                     Salvar respostas no dataset de Fine-Tuning (.jsonl)
@@ -1827,8 +1827,8 @@ export default function App({ username, onLogout }: { username: string; onLogout
                         <div className="font-bold text-xs sm:text-sm truncate">
                           {activeAg ? activeAg.name : "Second Brain Agent"} ({selectedModel})
                         </div>
-                        <div className="text-[10px] sm:text-[11px] text-[#17c666] font-semibold flex items-center gap-1 truncate">
-                          <span className="w-2 h-2 rounded-full bg-[#17c666] shrink-0" />
+                        <div className="text-[10px] sm:text-[11px] text-ok-ink font-semibold flex items-center gap-1 truncate">
+                          <span className="w-2 h-2 rounded-full bg-ok shrink-0" />
                           Online • {activeAg ? activeAg.tools_enabled.length : 14} Tools + Busca Híbrida RAG
                         </div>
                       </div>
@@ -1854,9 +1854,9 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   </select>
                   <button
                     onClick={() => setActiveTab("agents")}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold hover:border-[#3454d1] flex items-center gap-1.5"
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold hover:border-acc flex items-center gap-1.5"
                   >
-                    <Bot className="w-3.5 h-3.5 text-[#3454d1]" />
+                    <Bot className="w-3.5 h-3.5 text-acc-ink" />
                     <span className="hidden sm:inline">Agentes</span>
                   </button>
                 </div>
@@ -1876,10 +1876,10 @@ export default function App({ username, onLogout }: { username: string; onLogout
                     <div
                       className={`max-w-[92%] sm:max-w-3xl rounded-2xl px-3.5 sm:px-4 py-3 sm:py-3.5 text-xs sm:text-sm leading-relaxed break-words ${
                         m.role === "user"
-                          ? "bg-[#3454d1] text-white shadow-sm"
+                          ? "bg-acc text-on-acc shadow-sm"
                           : darkMode
                           ? "bg-slate-900 border border-slate-800 text-slate-100"
-                          : "bg-[#f8fafc] border border-slate-200/90 text-[#283c50]"
+                          : "bg-field border border-slate-200/90 text-label"
                       }`}
                     >
                       {m.role === "agent" ? (
@@ -1891,16 +1891,16 @@ export default function App({ username, onLogout }: { username: string; onLogout
                       {/* Tool Calls Executadas */}
                       {m.tools && m.tools.length > 0 && (
                         <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
-                          <div className="text-[11px] font-bold text-[#3454d1] flex items-center gap-1">
+                          <div className="text-[11px] font-bold text-acc-ink flex items-center gap-1">
                             <Wrench className="w-3.5 h-3.5 shrink-0" />
                             Tools Acionadas pelo Gemini:
                           </div>
                           {m.tools.map((t, idx) => (
                             <div
                               key={idx}
-                              className="text-xs bg-[#3454d1]/10 border border-[#3454d1]/20 rounded-lg px-2.5 py-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2"
+                              className="text-xs bg-acc/10 border border-acc/20 rounded-lg px-2.5 py-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-2"
                             >
-                              <span className="font-mono font-bold text-[11px] text-[#3454d1]">
+                              <span className="font-mono font-bold text-[11px] text-acc-ink">
                                 {t.name}()
                               </span>
                               <span className="font-medium break-words">{t.result_summary}</span>
@@ -1912,14 +1912,14 @@ export default function App({ username, onLogout }: { username: string; onLogout
                       {/* Fontes do RAG */}
                       {m.ragSources && m.ragSources.length > 0 && (
                         <div className="mt-2.5 pt-2 border-t border-slate-200 dark:border-slate-800">
-                          <div className="text-[11px] font-bold text-[#17c666] mb-1">
+                          <div className="text-[11px] font-bold text-ok-ink mb-1">
                             📄 Fontes recuperadas do RAG:
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {m.ragSources.map((s, idx) => (
                               <span
                                 key={idx}
-                                className="text-[11px] bg-[#17c666]/10 border border-[#17c666]/30 text-[#17c666] px-2 py-0.5 rounded-md font-semibold break-all"
+                                className="text-[11px] bg-ok/10 border border-ok/30 text-ok-ink px-2 py-0.5 rounded-md font-semibold break-all"
                               >
                                 {s.filename} (Chunk #{s.chunk_index + 1} • {s.score})
                               </span>
@@ -1938,7 +1938,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   </div>
                 ))}
                 {loading && (
-                  <div className="text-xs font-semibold text-[#3454d1] animate-pulse px-2">
+                  <div className="text-xs font-semibold text-acc-ink animate-pulse px-2">
                     🧠 Gemini está consultando sua memória e executando tools...
                   </div>
                 )}
@@ -1958,12 +1958,12 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   placeholder="Digite sua pergunta ou comando..."
-                  className={`flex-1 min-w-0 rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-[#3454d1] ${inputSurface}`}
+                  className={`flex-1 min-w-0 rounded-xl px-3.5 py-2.5 text-sm border focus:outline-none focus:border-acc ${inputSurface}`}
                 />
                 <button
                   type="submit"
                   disabled={loading}
-                  className="bg-[#3454d1] hover:bg-[#2945b8] disabled:opacity-50 text-white px-4 sm:px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm shrink-0"
+                  className="bg-acc hover:bg-acc/90 disabled:opacity-50 text-on-acc px-4 sm:px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm shrink-0"
                 >
                   <Send className="w-4 h-4" />
                   <span className="hidden sm:inline">Enviar</span>
@@ -1986,7 +1986,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
             >
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-sm flex items-center gap-2">
-                  <Settings className="w-4 h-4 text-[#3454d1]" />
+                  <Settings className="w-4 h-4 text-acc-ink" />
                   Configurações
                 </h3>
                 <button
@@ -2008,7 +2008,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                       key={m}
                       className={`flex items-center gap-2 text-xs px-3 py-2 rounded-lg border cursor-pointer ${
                         settingsModelDraft === m
-                          ? "border-[#3454d1] bg-[#3454d1]/10"
+                          ? "border-acc bg-acc/10"
                           : "border-slate-200 dark:border-slate-700"
                       }`}
                     >
@@ -2080,7 +2080,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   <button
                     type="button"
                     onClick={onLogout}
-                    className="px-3 py-2 rounded-lg text-xs font-bold text-[#ea4d4d] border border-[#ea4d4d]/40 hover:bg-[#ea4d4d]/10"
+                    className="px-3 py-2 rounded-lg text-xs font-bold text-danger-ink border border-danger/40 hover:bg-danger/10"
                   >
                     Sair da conta
                   </button>
@@ -2098,7 +2098,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                 <button
                   type="submit"
                   disabled={savingSettings}
-                  className="px-4 py-2 rounded-lg bg-[#3454d1] hover:bg-[#2945b8] text-white text-xs font-bold disabled:opacity-50"
+                  className="px-4 py-2 rounded-lg bg-acc hover:bg-acc/90 text-on-acc text-xs font-bold disabled:opacity-50"
                 >
                   {savingSettings ? "Salvando..." : "Salvar"}
                 </button>
@@ -2109,9 +2109,9 @@ export default function App({ username, onLogout }: { username: string; onLogout
 
         {/* TOAST FLUTUANTE DE NOTIFICAÇÃO DISPARADA */}
         {activeToastAlert && (
-          <div className="fixed top-16 sm:top-20 inset-x-3 sm:left-auto sm:right-6 z-50 sm:max-w-sm bg-[#283c50] text-white rounded-xl shadow-2xl border border-[#3454d1] p-4 flex items-start justify-between gap-3 animate-bounce">
+          <div className="fixed top-16 sm:top-20 inset-x-3 sm:left-auto sm:right-6 z-50 sm:max-w-sm bg-surface3 text-white rounded-xl shadow-2xl border border-acc p-4 flex items-start justify-between gap-3 animate-bounce">
             <div className="space-y-1">
-              <div className="text-xs font-extrabold text-[#3dc7be] flex items-center gap-1.5">
+              <div className="text-xs font-extrabold text-info-ink flex items-center gap-1.5">
                 <Bell className="w-3.5 h-3.5" />
                 {activeToastAlert.title} ({activeToastAlert.time})
               </div>
@@ -2205,7 +2205,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   onClick={() => setFinanceSubTab("current")}
                   className={`w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg text-xs font-bold flex items-center justify-center sm:justify-start gap-2 transition-all ${
                     financeSubTab === "current"
-                      ? "bg-[#3454d1] text-white shadow-sm"
+                      ? "bg-acc text-on-acc shadow-sm"
                       : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
                   }`}
                 >
@@ -2217,7 +2217,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   onClick={() => setFinanceSubTab("statement_history")}
                   className={`w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg text-xs font-bold flex items-center justify-center sm:justify-start gap-2 transition-all ${
                     financeSubTab === "statement_history"
-                      ? "bg-[#3454d1] text-white shadow-sm"
+                      ? "bg-acc text-on-acc shadow-sm"
                       : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
                   }`}
                 >
@@ -2226,8 +2226,8 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
                       financeSubTab === "statement_history"
-                        ? "bg-white/20 text-white"
-                        : "bg-[#3454d1]/10 text-[#3454d1]"
+                        ? "bg-black/15 text-on-acc"
+                        : "bg-acc/10 text-acc-ink"
                     }`}
                   >
                     {statementHistory?.total_extracted_items ?? 0} itens
@@ -2265,7 +2265,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
           <div className="p-4 md:p-6 max-w-[1440px] w-full mx-auto space-y-6">
             <div className={`duralux-card rounded-xl border p-6 space-y-4 ${cardSurface}`}>
               <h3 className="font-bold text-[15px] flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-[#3454d1]" />
+                <BookOpen className="w-4 h-4 text-acc-ink" />
                 Cadastrar Prova, Trabalho ou Projeto da Faculdade
               </h3>
 
@@ -2319,7 +2319,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                 />
                 <button
                   type="submit"
-                  className="bg-[#3454d1] hover:bg-[#2945b8] text-white rounded-lg px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5"
+                  className="bg-acc hover:bg-acc/90 text-on-acc rounded-lg px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5"
                 >
                   <Plus className="w-4 h-4" /> Cadastrar
                 </button>
@@ -2334,13 +2334,13 @@ export default function App({ username, onLogout }: { username: string; onLogout
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-extrabold text-[#3454d1] uppercase tracking-wider">
+                      <span className="text-[11px] font-extrabold text-acc-ink uppercase tracking-wider">
                         {t.subject}
                       </span>
                       <span
                         className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${
                           t.priority === "critical" || t.priority === "high"
-                            ? "bg-[#ea4d4d]/15 text-[#ea4d4d]"
+                            ? "bg-danger/15 text-danger-ink"
                             : "bg-slate-200 dark:bg-slate-800 text-slate-500"
                         }`}
                       >
@@ -2380,7 +2380,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                           await api.deleteAcademicTask(t.id);
                           refreshAll();
                         }}
-                        className="text-slate-400 hover:text-[#ea4d4d]"
+                        className="text-slate-400 hover:text-danger-ink"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -2402,7 +2402,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
               <div className={`duralux-card rounded-xl border p-4 sm:p-6 space-y-4 ${cardSurface}`}>
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold text-sm sm:text-[15px] flex items-center gap-2">
-                    <Brain className="w-4 h-4 text-[#3454d1] shrink-0" />
+                    <Brain className="w-4 h-4 text-acc-ink shrink-0" />
                     Memória Core do Agente ({memories.length} fatos)
                   </h3>
                 </div>
@@ -2411,7 +2411,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                   onSubmit={handleSaveMemory}
                   className={`rounded-xl border p-3.5 sm:p-4 space-y-3 ${subtleSurface}`}
                 >
-                  <div className="text-xs font-bold text-[#3454d1]">
+                  <div className="text-xs font-bold text-acc-ink">
                     {editingMemory
                       ? `✏️ Editando Memória #${editingMemory.id}`
                       : "➕ Novo Fato para a Memória Core"}
@@ -2503,7 +2503,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                       )}
                       <button
                         type="submit"
-                        className="w-full sm:w-auto text-xs px-4 py-2 sm:py-1.5 rounded-lg bg-[#3454d1] hover:bg-[#2945b8] text-white font-bold"
+                        className="w-full sm:w-auto text-xs px-4 py-2 sm:py-1.5 rounded-lg bg-acc hover:bg-acc/90 text-on-acc font-bold"
                       >
                         {editingMemory ? "Atualizar" : "Salvar na Memória"}
                       </button>
@@ -2519,18 +2519,18 @@ export default function App({ username, onLogout }: { username: string; onLogout
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#3454d1]/10 text-[#3454d1]">
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-acc/10 text-acc-ink">
                             {m.category}
                           </span>
                           <span className="font-bold text-xs sm:text-sm break-words">{m.key}</span>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[11px] font-bold text-[#ffa21d]">
+                          <span className="text-[11px] font-bold text-warn-ink">
                             ★ {m.importance}/5
                           </span>
                           <button
                             onClick={() => setEditingMemory(m)}
-                            className="text-slate-400 hover:text-[#3454d1]"
+                            className="text-slate-400 hover:text-acc-ink"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
@@ -2539,7 +2539,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                               await api.deleteMemory(m.id);
                               refreshAll();
                             }}
-                            className="text-slate-400 hover:text-[#ea4d4d]"
+                            className="text-slate-400 hover:text-danger-ink"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -2557,7 +2557,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
               <div className={`duralux-card rounded-xl border p-4 sm:p-6 space-y-4 ${cardSurface}`}>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="font-bold text-sm sm:text-[15px] flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-[#17c666] shrink-0" />
+                    <FileText className="w-4 h-4 text-ok-ink shrink-0" />
                     Arquivos Enviados ao RAG ({documents.length})
                   </h3>
                   <span className="text-xs font-bold text-slate-400 shrink-0">
@@ -2589,7 +2589,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                       <option value="financas">Finanças / Fatura</option>
                       <option value="faculdade">Faculdade</option>
                     </select>
-                    <label className="cursor-pointer bg-[#17c666] hover:brightness-95 text-white px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shrink-0">
+                    <label className="cursor-pointer bg-ok hover:brightness-95 text-on-acc px-3.5 py-2 sm:py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shrink-0">
                       <Upload className="w-3.5 h-3.5" />
                       {uploadingFile ? "Indexando..." : "Enviar Arquivo"}
                       <input
@@ -2617,7 +2617,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                           <div className="min-w-0">
                             <div className="font-bold text-xs sm:text-sm flex flex-wrap items-center gap-1.5 break-all">
                               <span>{doc.filename}</span>
-                              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#3454d1]/10 text-[#3454d1]">
+                              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-acc/10 text-acc-ink">
                                 {doc.category}
                               </span>
                             </div>
@@ -2630,7 +2630,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                           <div className="flex items-center justify-end gap-2 shrink-0">
                             <button
                               onClick={() => handleInspectChunks(doc.id)}
-                              className="text-xs px-2.5 py-1.5 sm:py-1 rounded-lg bg-[#3454d1]/10 text-[#3454d1] font-bold"
+                              className="text-xs px-2.5 py-1.5 sm:py-1 rounded-lg bg-acc/10 text-acc-ink font-bold"
                             >
                               {selectedDocId === doc.id
                                 ? "Ocultar Chunks"
@@ -2643,7 +2643,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                                   setSelectedDocId(null);
                                 refreshAll();
                               }}
-                              className="text-slate-400 hover:text-[#ea4d4d] p-1"
+                              className="text-slate-400 hover:text-danger-ink p-1"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -2658,7 +2658,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                                 className={`rounded-lg border p-2.5 text-xs space-y-1.5 ${cardSurface}`}
                               >
                                 <div className="flex items-center justify-between text-[11px] text-slate-400">
-                                  <span className="font-bold text-[#3454d1]">
+                                  <span className="font-bold text-acc-ink">
                                     Chunk #{c.chunk_index + 1} (~
                                     {c.token_estimate} tokens)
                                   </span>
@@ -2667,7 +2667,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                                       setEditingChunkId(c.id);
                                       setEditingChunkText(c.content);
                                     }}
-                                    className="text-[#3454d1] font-semibold hover:underline flex items-center gap-1"
+                                    className="text-acc-ink font-semibold hover:underline flex items-center gap-1"
                                   >
                                     <Edit3 className="w-3 h-3" /> Editar
                                   </button>
@@ -2694,7 +2694,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                                         onClick={() =>
                                           handleSaveChunkEdit(c.id)
                                         }
-                                        className="px-3 py-1 rounded bg-[#3454d1] text-white font-bold text-xs"
+                                        className="px-3 py-1 rounded bg-acc text-on-acc font-bold text-xs"
                                       >
                                         Salvar & Re-Vetorizar
                                       </button>
@@ -2727,7 +2727,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
               <div className={`duralux-card rounded-xl border p-5 space-y-1 ${cardSurface}`}>
                 <div className="text-xs text-slate-400 font-semibold flex items-center justify-between">
                   <span>Arquivos Enviados (RAG)</span>
-                  <FileText className="w-4 h-4 text-[#3454d1]" />
+                  <FileText className="w-4 h-4 text-acc-ink" />
                 </div>
                 <div className="text-2xl font-extrabold">
                   {telemetry.memory_stats.total_files_uploaded} arquivos
@@ -2741,9 +2741,9 @@ export default function App({ username, onLogout }: { username: string; onLogout
               <div className={`duralux-card rounded-xl border p-5 space-y-1 ${cardSurface}`}>
                 <div className="text-xs text-slate-400 font-semibold flex items-center justify-between">
                   <span>Memória Ocupada (DB + Vetores)</span>
-                  <Database className="w-4 h-4 text-[#17c666]" />
+                  <Database className="w-4 h-4 text-ok-ink" />
                 </div>
-                <div className="text-2xl font-extrabold text-[#17c666]">
+                <div className="text-2xl font-extrabold text-ok-ink">
                   {formatBytes(telemetry.memory_stats.db_disk_bytes)}
                 </div>
                 <div className="text-xs text-slate-400">
@@ -2755,9 +2755,9 @@ export default function App({ username, onLogout }: { username: string; onLogout
               <div className={`duralux-card rounded-xl border p-5 space-y-1 ${cardSurface}`}>
                 <div className="text-xs text-slate-400 font-semibold flex items-center justify-between">
                   <span>Tokens Consumidos (Gemini)</span>
-                  <Layers className="w-4 h-4 text-[#ffa21d]" />
+                  <Layers className="w-4 h-4 text-warn-ink" />
                 </div>
-                <div className="text-2xl font-extrabold text-[#ffa21d]">
+                <div className="text-2xl font-extrabold text-warn-ink">
                   {telemetry.usage_stats.total_tokens.toLocaleString("pt-BR")}
                 </div>
                 <div className="text-xs text-slate-400">
@@ -2769,9 +2769,9 @@ export default function App({ username, onLogout }: { username: string; onLogout
               <div className={`duralux-card rounded-xl border p-5 space-y-1 ${cardSurface}`}>
                 <div className="text-xs text-slate-400 font-semibold flex items-center justify-between">
                   <span>RAM Processo / Servidor</span>
-                  <Cpu className="w-4 h-4 text-[#3dc7be]" />
+                  <Cpu className="w-4 h-4 text-info-ink" />
                 </div>
-                <div className="text-2xl font-extrabold text-[#3dc7be]">
+                <div className="text-2xl font-extrabold text-info-ink">
                   {telemetry.system_health.process_ram_mb} MB
                 </div>
                 <div className="text-xs text-slate-400">
@@ -2812,7 +2812,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                     ) : (
                       telemetry.usage_stats.recent_logs.map((log) => (
                         <tr key={log.id}>
-                          <td className="py-2.5 pr-4 font-bold text-[#3454d1]">
+                          <td className="py-2.5 pr-4 font-bold text-acc-ink">
                             {log.operation}
                           </td>
                           <td className="py-2.5 pr-4">{log.model}</td>
@@ -2842,9 +2842,9 @@ export default function App({ username, onLogout }: { username: string; onLogout
 
       {/* Bottom Nav Mobile (PWA) */}
       <nav
-        className={`md:hidden fixed bottom-0 inset-x-0 border-t grid grid-cols-6 pt-1.5 pb-safe z-30 ${
+        className={`md:hidden fixed bottom-0 inset-x-0 border-t grid grid-cols-6 pt-1.5 pb-safe z-30 app-glass ${
           darkMode
-            ? "bg-[#182235]/95 border-slate-800"
+            ? "bg-surface/95 border-slate-800"
             : "bg-white/95 border-slate-200"
         } backdrop-blur`}
       >
@@ -2863,7 +2863,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
               key={item.id}
               onClick={() => setActiveTab(item.id as ActiveTab)}
               className={`flex flex-col items-center justify-center gap-1 py-1.5 text-[10px] font-bold transition-colors ${
-                active ? "text-[#3454d1]" : "text-slate-400"
+                active ? "text-acc-ink" : "text-slate-400"
               }`}
             >
               <Icon className={`w-4 h-4 ${active ? "stroke-[2.5]" : ""}`} />
