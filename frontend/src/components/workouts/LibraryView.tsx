@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Plus, Search, Trash2 } from "lucide-react";
 import { api } from "../../api";
 import type { WorkoutExercise } from "../../types";
-import { ExerciseAnimation } from "../ExerciseAnimation";
+import { MuscleThumb } from "./BodyMap";
 import { EQUIPMENTS, MUSCLE_GROUPS, MuscleDot, Sheet } from "./shared";
 
 interface Props {
@@ -93,7 +93,7 @@ export const LibraryView: React.FC<Props> = ({ exercises, hasLiveWorkout, onOpen
               {list.map((ex) => (
                 <div key={ex.id} className="og-row has-thumb" style={{ paddingTop: 9, paddingBottom: 9 }}>
                   <button type="button" className="flex items-center gap-3 min-w-0 flex-1 text-left" onClick={() => onOpenDetail(ex.id)}>
-                    <ExerciseAnimation images={ex.image_urls} alt={ex.name} className="w-11 h-11 rounded-[9px] shrink-0" intervalMs={1500} />
+                    <MuscleThumb exercise={ex} />
                     <div className="min-w-0 flex-1">
                       <div className="og-subhead truncate">{ex.name}</div>
                       <div className="og-cap og-l2 truncate">

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { ArrowDownRight, Check, ChevronRight, Clock, Link2, MoreHorizontal, Plus, Search, Timer, Trash2, Trophy, Unlink, X } from "lucide-react";
 import { api } from "../../api";
 import type { NewPersonalRecord, WorkoutExercise } from "../../types";
-import { ExerciseAnimation } from "../ExerciseAnimation";
+import { MuscleThumb } from "./BodyMap";
 import { Empty, MuscleDot, Sheet, epley, fmtClock, fmtKg, fmtNum, localIso } from "./shared";
 import {
   isCardio,
@@ -256,10 +256,9 @@ export const LiveWorkoutView: React.FC<Props> = ({ live, exercises, onOpenDetail
                 </div>
               )}
               <div className="flex items-start gap-3">
-                <ExerciseAnimation
-                  images={lib?.image_urls}
-                  alt={ex.exercise_name}
-                  className="w-12 h-12 rounded-[10px] shrink-0"
+                <MuscleThumb
+                  exercise={lib || { name: ex.exercise_name, muscle_group: ex.muscle_group }}
+                  className="w-12 h-12 rounded-[10px]"
                   onClick={lib ? () => onOpenDetail(lib.id) : undefined}
                 />
                 <div className="min-w-0 flex-1">
@@ -610,7 +609,7 @@ export const AddExerciseSheet: React.FC<{
               className="og-row has-thumb"
               onClick={() => setPicked((p) => (on ? p.filter((id) => id !== ex.id) : [...p, ex.id]))}
             >
-              <ExerciseAnimation images={ex.image_urls} alt={ex.name} className="w-11 h-11 rounded-[9px] shrink-0" intervalMs={1400} />
+              <MuscleThumb exercise={ex} />
               <div className="min-w-0 flex-1">
                 <div className="og-subhead truncate">{ex.name}</div>
                 <div className="og-cap og-l2 flex items-center gap-1.5">

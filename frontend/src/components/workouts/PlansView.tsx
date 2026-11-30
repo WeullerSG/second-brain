@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, Link2, Play, Plus, Settings2, Sparkles, Trash2,
 import { api } from "../../api";
 import type { AgentProfile, WorkoutExercise, WorkoutPlan, WorkoutPlanExerciseItem, WorkoutsSummary } from "../../types";
 import { Markdown } from "../Markdown";
-import { ExerciseAnimation } from "../ExerciseAnimation";
+import { MuscleThumb } from "./BodyMap";
 import { AddExerciseSheet } from "./LiveWorkout";
 import { Empty, MuscleDot, SectionHeader, Sheet, WEEK_DAYS } from "./shared";
 
@@ -162,11 +162,9 @@ export const PlansView: React.FC<Props> = ({
                 const lib = imagesFor(pe);
                 return (
                   <div key={i} className="og-row has-thumb" style={{ padding: "8px 12px" }}>
-                    <ExerciseAnimation
-                      images={lib?.image_urls}
-                      alt={pe.exercise_name}
-                      className="w-10 h-10 rounded-[8px] shrink-0"
-                      intervalMs={1400}
+                    <MuscleThumb
+                      exercise={lib || { name: pe.exercise_name, muscle_group: pe.muscle_group }}
+                      className="w-10 h-10 rounded-[8px]"
                       onClick={lib ? () => onOpenDetail(lib.id) : undefined}
                     />
                     <div className="min-w-0 flex-1">

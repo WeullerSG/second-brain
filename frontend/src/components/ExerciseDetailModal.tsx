@@ -3,6 +3,7 @@ import { AlertTriangle, ExternalLink, PlayCircle, Search, X } from "lucide-react
 import { api } from "../api";
 import type { WorkoutExercise } from "../types";
 import { ExerciseAnimation } from "./ExerciseAnimation";
+import { MuscleMap } from "./workouts/BodyMap";
 
 interface Props {
   exercise: WorkoutExercise;
@@ -23,6 +24,7 @@ export const ExerciseDetailModal: React.FC<Props> = ({ exercise, darkMode, onClo
   const [videoInput, setVideoInput] = useState(exercise.youtube_url || "");
   const [videoUrl, setVideoUrl] = useState(exercise.youtube_url || "");
   const [editingVideo, setEditingVideo] = useState(false);
+  const [showPhotos, setShowPhotos] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const videoId = youtubeId(videoUrl);
@@ -68,18 +70,20 @@ export const ExerciseDetailModal: React.FC<Props> = ({ exercise, darkMode, onClo
         className="og-sheet"
         style={{ padding: 0, width: "min(680px, 100vw)" }}
       >
-        {/* Mídia: vídeo do YouTube (se houver) ou animação das fotos */}
-        <div className="relative bg-black">
+        {/* Vídeo do YouTube, se houver; senão, o mapa de músculos */}
+        <div className="relative">
           {videoId ? (
             <iframe
-              className="w-full aspect-video"
+              className="w-full aspect-video bg-black"
               src={`https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1`}
               title={exercise.name}
               allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
             />
           ) : (
-            <ExerciseAnimation images={exercise.image_urls} alt={exercise.name} className="w-full aspect-[4/3] sm:aspect-video" fit="contain" intervalMs={1000} />
+            <div className="px-4 pt-6">
+              <MuscleMap exercise={exercise} />
+            </div>
           )}
           <button
             onClick={onClose}
@@ -100,7 +104,6 @@ export const ExerciseDetailModal: React.FC<Props> = ({ exercise, darkMode, onClo
               </span>
             </div>
             <h3 className="og-title2 leading-snug">{exercise.name}</h3>
-            {exercise.secondary_muscles && <p className="og-foot og-l2 mt-0.5">Também trabalha: {exercise.secondary_muscles}</p>}
           </div>
 
           {exercise.times_trained > 0 && (
@@ -133,6 +136,29 @@ export const ExerciseDetailModal: React.FC<Props> = ({ exercise, darkMode, onClo
               ))}
             </ol>
           </div>
+
+          {videoId && (
+            <div className="og-card">
+              <MuscleMap exercise={exercise} />
+            </div>
+          )}
+
+          {!!exercise.image_urls?.length && (
+            <div className="space-y-3">
+              <button type="button" className="og-btn tint full" aria-expanded={showPhotos} onClick={() => setShowPhotos(!showPhotos)}>
+                {showPhotos ? "Esconder fotos" : "Ver fotos do movimento"}
+              </button>
+              {showPhotos && (
+                <ExerciseAnimation
+                  images={exercise.image_urls}
+                  alt={exercise.name}
+                  className="w-full aspect-[4/3] rounded-[10px]"
+                  fit="contain"
+                  intervalMs={1000}
+                />
+              )}
+            </div>
+          )}
 
           {exercise.common_mistakes && (
             <div className="og-card og-foot flex gap-2.5" style={{ background: "color-mix(in srgb, var(--orange) 14%, transparent)" }}>
@@ -188,7 +214,7 @@ export const ExerciseDetailModal: React.FC<Props> = ({ exercise, darkMode, onClo
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 og-cap og-l3">
-            <span>Fotos: free-exercise-db (domínio público)</span>
+            <span>Desenho: MuscleMap (MIT) · Fotos: free-exercise-db (domínio público)</span>
             <a
               href={exercise.video_url || "https://smartworkout.app/pt/biblioteca-de-exercicios"}
               target="_blank"
