@@ -49,9 +49,9 @@ import {
 import { formatReminderOffset, getDueReminders } from "./reminders";
 import { AgendaNotificationsView } from "./components/AgendaNotificationsView";
 import { AgentsSection, renderAgentIcon } from "./components/AgentsSection";
-import { CurrentFinancesSection } from "./components/CurrentFinancesSection";
+import { FinancesSection } from "./components/FinancesSection";
+import { latestRecords, money, prettyTitle } from "./components/finances/shared";
 import { MemoryDonutChart, PaymentAndUsageChart } from "./components/DuraluxCharts";
-import { StatementHistorySection } from "./components/StatementHistorySection";
 import { WorkoutsSection } from "./components/WorkoutsSection";
 import { Markdown } from "./components/Markdown";
 import type {
@@ -167,9 +167,6 @@ export default function App({ username, onLogout }: { username: string; onLogout
   const [finance, setFinance] = useState<FinanceSummary | null>(null);
   const [statementHistory, setStatementHistory] =
     useState<StatementHistoryResponse | null>(null);
-  const [financeSubTab, setFinanceSubTab] = useState<
-    "current" | "statement_history"
-  >("current");
   const [tasks, setTasks] = useState<AcademicTask[]>([]);
   const [memories, setMemories] = useState<MemoryFact[]>([]);
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
@@ -428,6 +425,23 @@ export default function App({ username, onLogout }: { username: string; onLogout
       })
       .catch((err) => console.error("Erro ao carregar configurações:", err));
   }, []);
+
+  // Ao voltar para o app, ou trocar para Início/Finanças, busca os dados de novo (no máximo 1x por 20 s)
+  const lastRefresh = useRef(Date.now());
+  const refreshIfStale = useRef(() => {});
+  refreshIfStale.current = () => {
+    if (document.visibilityState !== "visible" || Date.now() - lastRefresh.current < 20000) return;
+    lastRefresh.current = Date.now();
+    refreshAll();
+  };
+  useEffect(() => {
+    const onVisible = () => refreshIfStale.current();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+  useEffect(() => {
+    if (activeTab === "overview" || activeTab === "finances") refreshIfStale.current();
+  }, [activeTab]);
 
   // Mantém o chat rolado até a última mensagem
   useEffect(() => {
@@ -1275,15 +1289,10 @@ export default function App({ username, onLogout }: { username: string; onLogout
                 <div className="mt-3 sm:mt-5 pt-3 border-t border-dashed border-slate-200 dark:border-slate-800">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 text-[11px] sm:text-xs mb-1.5">
                     <span className="text-slate-400 font-medium">
-                      Limite Cartões Disponível
+                      Faturas dos cartões
                     </span>
-                    <span className="font-bold text-acc-ink">
-                      R${" "}
-                      {(
-                        finance?.total_credit_available ??
-                        finance?.total_credit_limit ??
-                        0
-                      ).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                    <span className="font-bold text-warn-ink">
+                      {money((finance?.card_bills ?? []).reduce((total, b) => total + (b.amount ?? 0), 0))}
                     </span>
                   </div>
                   <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
@@ -1293,7 +1302,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                         width: `${
                           finance?.total_credit_limit
                             ? Math.round(
-                                ((finance.total_credit_available ?? 0) / finance.total_credit_limit) * 100
+                                ((finance.total_credit_used ?? 0) / finance.total_credit_limit) * 100
                               )
                             : 0
                         }%`,
@@ -1331,13 +1340,12 @@ export default function App({ username, onLogout }: { username: string; onLogout
                 <div className="mt-3 sm:mt-5 pt-3 border-t border-dashed border-slate-200 dark:border-slate-800">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-0.5 text-[11px] sm:text-xs mb-1.5">
                     <span className="text-slate-400 font-medium">
-                      Parcelas + Cartão p/ Próx. Mês
+                      Comprometido em {finance?.salary_forecast?.next_month_label ?? "próximo mês"}
                     </span>
                     <span className="font-bold text-warn-ink">
                       R${" "}
                       {(
-                        finance?.salary_forecast
-                          ?.next_month_cards_and_installments ?? 0
+                        finance?.salary_forecast?.next_month_total_committed ?? 0
                       ).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                     </span>
                   </div>
@@ -1501,7 +1509,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
                 >
                   <div className="min-w-0">
                     <h3 className="font-bold text-sm sm:text-[15px] truncate">
-                      Últimas Contas de Cartão & Lançamentos
+                      Últimos lançamentos
                     </h3>
                     <p className="text-xs text-slate-400">
                       Toque no status para alternar entre Pendente e Pago
@@ -1517,10 +1525,10 @@ export default function App({ username, onLogout }: { username: string; onLogout
 
                 {/* Lista Mobile Compacta (< md) */}
                 <div className="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
-                  {(finance?.records ?? []).slice(0, 6).map((rec) => (
+                  {latestRecords(finance?.records ?? [], 6).map((rec) => (
                     <div key={rec.id} className="p-3.5 flex items-center justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <div className="font-bold text-xs truncate">{rec.title}</div>
+                        <div className="font-bold text-xs truncate">{prettyTitle(rec.title)}</div>
                         <div className="text-[11px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-1.5">
                           <span>{rec.account_name}</span>
                           <span>•</span>
@@ -1575,10 +1583,10 @@ export default function App({ username, onLogout }: { username: string; onLogout
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                      {(finance?.records ?? []).slice(0, 6).map((rec) => (
+                      {latestRecords(finance?.records ?? [], 6).map((rec) => (
                         <tr key={rec.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
                           <td className="py-3.5 px-5">
-                            <div className="font-bold text-[13px]">{rec.title}</div>
+                            <div className="font-bold text-[13px]">{prettyTitle(rec.title)}</div>
                             <div className="text-[11px] text-slate-400 capitalize">
                               {rec.category}
                             </div>
@@ -2251,67 +2259,7 @@ export default function App({ username, onLogout }: { username: string; onLogout
             VIEW 3: FINANCES & CREDIT CARDS (COM SUB-SEÇÃO DE FATURAS ANTERIORES NA MEMÓRIA)
         ==================================================================== */}
         {activeTab === "finances" && finance && (
-          <div className="p-4 md:p-6 max-w-[1440px] w-full mx-auto space-y-6">
-            {/* Duralux Sub-Navigation Bar: Contas Atuais vs Gastos Anteriores (Faturas na Memória) */}
-            <div
-              className={`duralux-card rounded-xl border p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${cardSurface}`}
-            >
-              <div className="grid grid-cols-1 sm:flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
-                <button
-                  onClick={() => setFinanceSubTab("current")}
-                  className={`w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg text-xs font-bold flex items-center justify-center sm:justify-start gap-2 transition-all ${
-                    financeSubTab === "current"
-                      ? "bg-acc text-on-acc shadow-sm"
-                      : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  <Wallet className="w-4 h-4 shrink-0" />
-                  <span>Saldos, Cartões & Contas Atuais</span>
-                </button>
-
-                <button
-                  onClick={() => setFinanceSubTab("statement_history")}
-                  className={`w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg text-xs font-bold flex items-center justify-center sm:justify-start gap-2 transition-all ${
-                    financeSubTab === "statement_history"
-                      ? "bg-acc text-on-acc shadow-sm"
-                      : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  <FileText className="w-4 h-4 shrink-0" />
-                  <span className="truncate">Gastos Anteriores (Faturas)</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
-                      financeSubTab === "statement_history"
-                        ? "bg-black/15 text-on-acc"
-                        : "bg-acc/10 text-acc-ink"
-                    }`}
-                  >
-                    {statementHistory?.total_extracted_items ?? 0} itens
-                  </span>
-                </button>
-              </div>
-
-              <div className="px-3 text-xs text-slate-400 font-medium hidden sm:block">
-                {financeSubTab === "current"
-                  ? "Gerencie seus saldos bancários e lançamentos do mês"
-                  : "Histórico extraído automaticamente dos PDFs/textos de faturas na sua memória"}
-              </div>
-            </div>
-
-            {financeSubTab === "statement_history" ? (
-              <StatementHistorySection
-                statementHistory={statementHistory}
-                darkMode={darkMode}
-                onRefresh={refreshAll}
-              />
-            ) : (
-              <CurrentFinancesSection
-                finance={finance}
-                darkMode={darkMode}
-                onRefresh={refreshAll}
-              />
-            )}
-          </div>
+          <FinancesSection finance={finance} statementHistory={statementHistory} darkMode={darkMode} onRefresh={refreshAll} />
         )}
 
         {/* ===================================================================

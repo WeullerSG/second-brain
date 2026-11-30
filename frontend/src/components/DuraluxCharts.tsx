@@ -1,3 +1,4 @@
+import { monthTotals } from "./finances/shared";
 import React from "react";
 import type { FinanceSummary, TelemetryOverview } from "../types";
 
@@ -20,20 +21,18 @@ export const PaymentAndUsageChart: React.FC<PaymentChartProps> = ({
   const months = Array.from({ length: 6 }, (_, k) => {
     const d = new Date(now.getFullYear(), now.getMonth() - 5 + k, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    const inMonth = records.filter((r) => (r.due_date || "").startsWith(key));
-    const extraIncome = inMonth
-      .filter((r) => r.record_type === "income" && r.category !== "salario")
-      .reduce((sum, r) => sum + r.amount, 0);
-    const expense = inMonth
-      .filter((r) => r.record_type === "expense" || r.record_type === "card_bill")
-      .reduce((sum, r) => sum + r.amount, 0);
-    return { label: MONTH_ABBR[d.getMonth()], income: salary + extraIncome, expense };
+    const t = monthTotals(records, key);
+    // Mês atual sem o salário ainda: usa o salário esperado
+    const hasSalary = t.list.some((r) => r.record_type === "income" && r.category === "salario");
+    const expected = k === 5 && !hasSalary ? salary : 0;
+    return { label: MONTH_ABBR[d.getMonth()], income: t.income + expected, expense: t.spent, paid: t.paid };
   });
 
   const maxVal = Math.max(...months.map((m) => Math.max(m.income, m.expense)), 100);
 
   const totalBalance = finance?.total_balance ?? 0;
-  const pendingBills = finance?.pending_bills ?? 0;
+  const pendingBills = (finance?.card_bills ?? []).reduce((total, b) => total + (b.amount ?? 0), 0);
+  const paidThisMonth = months[months.length - 1].paid;
   const totalTokens = telemetry?.usage_stats.total_tokens ?? 0;
 
   return (
@@ -136,17 +135,17 @@ export const PaymentAndUsageChart: React.FC<PaymentChartProps> = ({
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-400 font-medium">Faturas Aguardando</div>
+          <div className="text-xs text-slate-400 font-medium">Faturas dos cartões</div>
           <div className="text-base font-bold mt-1">
             R$ {pendingBills.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
           </div>
         </div>
 
         <div className="p-4">
-          <div className="text-xs text-slate-400 font-medium">Despesas Quitadas</div>
+          <div className="text-xs text-slate-400 font-medium">Pago neste mês</div>
           <div className="text-base font-bold mt-1">
             R${" "}
-            {(finance?.paid_expenses ?? 0).toLocaleString("pt-BR", {
+            {paidThisMonth.toLocaleString("pt-BR", {
               minimumFractionDigits: 2,
             })}
           </div>

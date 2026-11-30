@@ -1,0 +1,17 @@
+/* Finanças: usa o visual .og de Treinos. Cores do gráfico validadas para daltonismo e contraste. */
+.fin {
+  --fin-in: #3b8eea;
+  --fin-out: #d9730d;
+}
+.fin[data-theme="light"] {
+  --fin-in: #007aff;
+  --fin-out: #c2570c;
+}
+.fin .og-tab:focus-visible,
+.fin .og-btn:focus-visible,
+.fin .og-row:focus-visible,
+.fin .og-chip:focus-visible,
+.fin .og-icon-btn:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}

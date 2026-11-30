@@ -27,7 +27,7 @@ function describe(r: PluggySyncResult | undefined): string {
   return parts.join(", ") + warn;
 }
 
-/** Botões "Conectar banco (Pluggy)" e "Sincronizar Pluggy". */
+/** Botões "Conectar banco (Pluggy)" e "Sincronizar agora". */
 export function PluggyConnectButton({ darkMode, onSynced, onMessage }: Props) {
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [includeSandbox, setIncludeSandbox] = useState(false);
@@ -74,9 +74,9 @@ export function PluggyConnectButton({ darkMode, onSynced, onMessage }: Props) {
       await onSynced();
       await loadStatus();
       if (res.sync_error) {
-        onMessage(`✅ Conexão salva. A sincronização falhou por enquanto (${res.sync_error}); tente "Sincronizar Pluggy" em alguns minutos.`);
+        onMessage(`✅ Conexão salva. A sincronização falhou por enquanto (${res.sync_error}); tente "Sincronizar agora" em alguns minutos.`);
       } else if (pending) {
-        onMessage(`✅ Conexão salva (a Pluggy ainda está autorizando/atualizando). Já importado: ${describe(res.sync_result)}. Clique em "Sincronizar Pluggy" daqui a pouco para trazer o resto.`);
+        onMessage(`✅ Conexão salva (a Pluggy ainda está autorizando/atualizando). Já importado: ${describe(res.sync_result)}. Clique em "Sincronizar agora" daqui a pouco para trazer o resto.`);
       } else {
         onMessage(`✅ Banco conectado pela Pluggy: ${describe(res.sync_result)}.`);
       }
@@ -122,36 +122,32 @@ export function PluggyConnectButton({ darkMode, onSynced, onMessage }: Props) {
     return (
       <span
         title="Defina PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET no .env do backend"
-        className="w-full sm:w-auto px-3 py-2 rounded-lg text-[11px] font-bold text-slate-400 border border-dashed border-slate-500/40 text-center"
+        className="og-foot og-l2"
       >
         Pluggy não configurada
       </span>
     );
   }
 
-  const secondary = darkMode
-    ? "border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200"
-    : "border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700";
-
   return (
-    <>
+    <div className="flex flex-wrap gap-2">
       <button
         onClick={openConnect}
         disabled={busy || configured === null}
-        className="w-full sm:w-auto px-3.5 py-2.5 sm:py-2 rounded-lg bg-violet hover:brightness-95 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-all disabled:opacity-60"
+        className="og-btn sm gray"
       >
         <Link2 className="w-3.5 h-3.5 shrink-0" />
-        Conectar banco (Pluggy)
+        Conectar banco
       </button>
 
       {itemCount > 0 && (
         <button
           onClick={handleSync}
           disabled={busy}
-          className={`w-full sm:w-auto px-3 py-2.5 sm:py-2 rounded-lg border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${secondary}`}
+          className="og-btn sm"
         >
           <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${busy ? "animate-spin" : ""}`} />
-          {busy ? "Sincronizando..." : `Sincronizar Pluggy (${itemCount})`}
+          {busy ? "Sincronizando..." : "Sincronizar agora"}
         </button>
       )}
 
@@ -182,6 +178,6 @@ export function PluggyConnectButton({ darkMode, onSynced, onMessage }: Props) {
           }}
         />
       )}
-    </>
+    </div>
   );
 }
