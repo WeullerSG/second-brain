@@ -388,6 +388,7 @@ class WorkoutPlanCreate(BaseModel):
     notes: Optional[str] = None
     exercises: list[WorkoutPlanExerciseItem] = Field(default_factory=list)
     active: bool = True
+    folder: Optional[str] = Field(default=None, max_length=60)
 
 
 class WorkoutPlanUpdate(BaseModel):
@@ -400,6 +401,7 @@ class WorkoutPlanUpdate(BaseModel):
     notes: Optional[str] = None
     exercises: Optional[list[WorkoutPlanExerciseItem]] = None
     active: Optional[bool] = None
+    folder: Optional[str] = Field(default=None, max_length=60)
 
 
 class WorkoutPlanOut(WorkoutPlanCreate):

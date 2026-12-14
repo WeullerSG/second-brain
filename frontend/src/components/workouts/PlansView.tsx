@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Link2, Play, Plus, Settings2, Sparkles, Trash2, Unlink, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Link2, Play, Plus, Settings2, Sparkles, Trash2, Unlink, X, Folder } from "lucide-react";
 import { api } from "../../api";
 import type { AgentProfile, WorkoutExercise, WorkoutPlan, WorkoutPlanExerciseItem, WorkoutsSummary } from "../../types";
 import { Markdown } from "../Markdown";
@@ -124,10 +124,18 @@ export const PlansView: React.FC<Props> = ({
   const [showManual, setShowManual] = useState(false);
   const [openPlan, setOpenPlan] = useState<number | null>(null);
   const [agentPlan, setAgentPlan] = useState<WorkoutPlan | null>(null);
+  const [folderFor, setFolderFor] = useState<WorkoutPlan | null>(null);
+  const [closedFolders, setClosedFolders] = useState<string[]>([]);
 
   const plans = summary?.plans || [];
   const routineIds = new Set(routine.map((p) => p.id));
   const otherPlans = plans.filter((p) => !routineIds.has(p.id));
+  const folders = Array.from(new Set(plans.map((p) => (p.folder || "").trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+  // Fichas agrupadas por pasta; as sem pasta vêm primeiro
+  const grouped: Array<[string, WorkoutPlan[]]> = [
+    ["", otherPlans.filter((p) => !p.folder)] as [string, WorkoutPlan[]],
+    ...folders.map((f): [string, WorkoutPlan[]] => [f, otherPlans.filter((p) => p.folder === f)]),
+  ].filter(([, list]) => list.length > 0);
   const todayCode = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date().getDay()];
   const todayLabel = WEEK_DAYS.find(([c]) => c === todayCode)?.[1] || "";
 
@@ -191,6 +199,11 @@ export const PlansView: React.FC<Props> = ({
               <button className="og-btn tint sm" onClick={() => setAgentPlan(plan)} disabled={plan.exercises.length === 0}>
                 <Sparkles className="w-3.5 h-3.5" /> Editar com o agente
               </button>
+              {!compact && (
+                <button className="og-btn plain sm" onClick={() => setFolderFor(plan)}>
+                  <Folder className="w-3.5 h-3.5" /> {plan.folder ? "Mudar pasta" : "Pôr em pasta"}
+                </button>
+              )}
               <button
                 className="og-btn plain sm og-red"
                 style={{ color: "var(--red)" }}
@@ -419,13 +432,47 @@ export const PlansView: React.FC<Props> = ({
         {otherPlans.length === 0 ? (
           <Empty title="Nenhuma ficha extra" text="Crie uma ficha manualmente ou peça ao agente para montar suas fichas." />
         ) : (
-          otherPlans.map((plan) => <PlanCard key={plan.id} plan={plan} />)
+          grouped.map(([folder, list]) =>
+            folder ? (
+              <div key={folder} className="space-y-2 pt-1">
+                <button
+                  type="button"
+                  className="flex items-center gap-2 w-full text-left og-subhead og-semibold px-1 pt-1"
+                  aria-expanded={!closedFolders.includes(folder)}
+                  onClick={() =>
+                    setClosedFolders((c) => (c.includes(folder) ? c.filter((x) => x !== folder) : [...c, folder]))
+                  }
+                >
+                  <Folder className="w-4 h-4 og-acc" />
+                  <span className="flex-1 truncate">{folder}</span>
+                  <span className="og-cap og-l2">{list.length}</span>
+                  {closedFolders.includes(folder) ? <ChevronDown className="w-4 h-4 og-l3" /> : <ChevronUp className="w-4 h-4 og-l3" />}
+                </button>
+                {!closedFolders.includes(folder) && list.map((plan) => <PlanCard key={plan.id} plan={plan} />)}
+              </div>
+            ) : (
+              list.map((plan) => <PlanCard key={plan.id} plan={plan} />)
+            )
+          )
         )}
       </div>
+
+      {folderFor && (
+        <FolderSheet
+          plan={folderFor}
+          folders={folders}
+          onClose={() => setFolderFor(null)}
+          onSaved={async () => {
+            setFolderFor(null);
+            await onRefresh();
+          }}
+        />
+      )}
 
       {showManual && (
         <ManualPlanSheet
           exercises={exercises}
+          folders={folders}
           onClose={() => setShowManual(false)}
           onSaved={async () => {
             setShowManual(false);
@@ -437,12 +484,69 @@ export const PlansView: React.FC<Props> = ({
   );
 };
 
-const ManualPlanSheet: React.FC<{ exercises: WorkoutExercise[]; onClose: () => void; onSaved: () => Promise<void> }> = ({
-  exercises,
+/** Escolhe a pasta de uma ficha (uma existente, uma nova ou nenhuma). */
+const FolderSheet: React.FC<{ plan: WorkoutPlan; folders: string[]; onClose: () => void; onSaved: () => Promise<void> }> = ({
+  plan,
+  folders,
   onClose,
   onSaved,
 }) => {
+  const [name, setName] = useState(plan.folder || "");
+  const [saving, setSaving] = useState(false);
+  const save = async (folder: string) => {
+    setSaving(true);
+    try {
+      await api.updateWorkoutPlan(plan.id, { folder: folder.trim() || null });
+      await onSaved();
+    } catch (err: any) {
+      window.alert(`Erro ao mover a ficha: ${err.message || err}`);
+      setSaving(false);
+    }
+  };
+  return (
+    <Sheet
+      title="Pasta da ficha"
+      onClose={onClose}
+      footer={
+        <button className="og-btn full" disabled={saving || !name.trim()} onClick={() => save(name)}>
+          {saving ? "Salvando..." : "Salvar"}
+        </button>
+      }
+    >
+      <p className="og-foot og-l2 mb-3 truncate">{plan.title}</p>
+      {(folders.length > 0 || plan.folder) && (
+        <div className="flex flex-wrap gap-2 mb-3">
+          {folders.map((f) => (
+            <button key={f} className={`og-chip ${name === f ? "on" : ""}`} onClick={() => setName(f)}>
+              <Folder className="w-3.5 h-3.5" /> {f}
+            </button>
+          ))}
+          {plan.folder && (
+            <button className="og-chip" disabled={saving} onClick={() => save("")}>
+              Tirar da pasta
+            </button>
+          )}
+        </div>
+      )}
+      <input
+        className="og-input"
+        placeholder="Ou digite uma pasta nova (ex: Hipertrofia, Em casa)"
+        value={name}
+        maxLength={60}
+        onChange={(e) => setName(e.target.value)}
+      />
+    </Sheet>
+  );
+};
+
+const ManualPlanSheet: React.FC<{
+  exercises: WorkoutExercise[];
+  folders: string[];
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}> = ({ exercises, folders, onClose, onSaved }) => {
   const [title, setTitle] = useState("");
+  const [folder, setFolder] = useState("");
   const [split, setSplit] = useState("ABC");
   const [days, setDays] = useState<string[]>([]);
   const [items, setItems] = useState<WorkoutPlanExerciseItem[]>([]);
@@ -464,6 +568,7 @@ const ManualPlanSheet: React.FC<{ exercises: WorkoutExercise[]; onClose: () => v
         created_by_agent: "Criado pelo Usuário",
         exercises: items,
         active: true,
+        folder: folder.trim() || null,
       });
       await onSaved();
     } catch (err: any) {
@@ -531,6 +636,19 @@ const ManualPlanSheet: React.FC<{ exercises: WorkoutExercise[]; onClose: () => v
     >
       <div className="space-y-3">
         <input className="og-input" placeholder="Nome (ex: Treino A — Peito e Tríceps)" value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input
+          className="og-input"
+          placeholder="Pasta (opcional)"
+          list="plan-folders"
+          maxLength={60}
+          value={folder}
+          onChange={(e) => setFolder(e.target.value)}
+        />
+        <datalist id="plan-folders">
+          {folders.map((f) => (
+            <option key={f} value={f} />
+          ))}
+        </datalist>
         <div className="og-seg">
           {["ABC", "ABCD", "Upper/Lower", "Full Body"].map((s) => (
             <button key={s} className={split === s ? "on" : ""} onClick={() => setSplit(s)}>

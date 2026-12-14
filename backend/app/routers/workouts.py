@@ -856,6 +856,7 @@ def create_workout_plan(payload: WorkoutPlanCreate, db: Session = Depends(get_db
         notes=payload.notes,
         exercises=[e.model_dump() for e in payload.exercises],
         active=payload.active,
+        folder=(payload.folder or "").strip() or None,
     )
     db.add(plan)
     db.commit()
@@ -869,6 +870,8 @@ def update_workout_plan(plan_id: int, payload: WorkoutPlanUpdate, db: Session = 
     if not plan:
         raise HTTPException(status_code=404, detail="Ficha de treino não encontrada")
     data = payload.model_dump(exclude_unset=True)
+    if "folder" in data:
+        data["folder"] = (data["folder"] or "").strip() or None  # vazio tira da pasta
     if "exercises" in data and data["exercises"] is not None:
         plan.exercises = [
             e.model_dump() if hasattr(e, "model_dump") else dict(e) for e in data.pop("exercises")

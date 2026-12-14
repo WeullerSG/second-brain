@@ -448,6 +448,8 @@ export interface WorkoutPlan {
   notes?: string | null;
   exercises: WorkoutPlanExerciseItem[];
   active: boolean;
+  /** Pasta para organizar as fichas (vazio = sem pasta). */
+  folder?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -623,6 +625,83 @@ export interface ExerciseProgress {
   }>;
   pr_kg: number;
   best_1rm_kg: number;
+  records?: RepRecords;
+}
+
+export interface RecordSet {
+  weight_kg: number;
+  reps: number;
+  date: string;
+}
+
+export interface RepRecords {
+  /** Maior carga feita com pelo menos N repetições. */
+  by_reps: Array<{ reps: number; weight_kg: number; actual_reps: number; date: string }>;
+  heaviest: RecordSet | null;
+  best_1rm: (RecordSet & { value: number }) | null;
+  best_set_volume: (RecordSet & { value: number }) | null;
+  most_reps: RecordSet | null;
+  best_session_volume: { value: number; date: string } | null;
+}
+
+export interface CalendarDaySession {
+  id: number;
+  title: string;
+  sets: number;
+  volume_kg: number;
+  duration_minutes: number;
+}
+
+export interface WorkoutCalendar {
+  year: number;
+  days: Record<string, CalendarDaySession[]>;
+  months: Array<{ month: string; label: string; active_days: number }>;
+  active_days: number;
+  week_streak: number;
+  best_week_streak: number;
+  years: number[];
+}
+
+export interface ReportTotals {
+  workouts: number;
+  active_days: number;
+  duration_min: number;
+  volume_kg: number;
+  sets: number;
+  reps: number;
+}
+
+export interface WorkoutReport extends ReportTotals {
+  period: "month" | "year";
+  key: string;
+  label: string;
+  from: string;
+  to: string;
+  in_progress: boolean;
+  previous: ReportTotals;
+  week_streak: number;
+  prs: Array<{ date: string; exercise_name: string; kind: "carga" | "1rm"; value: number; previous: number; session_id: number }>;
+  pr_count: number;
+  top_exercises: Array<{ exercise_name: string; sets: number; volume_kg: number }>;
+  muscle_sets: Record<string, number>;
+  series: Array<{ key: string; workouts: number; volume_kg: number }>;
+  best_session: { id: number; title: string; date: string; volume_kg: number } | null;
+  best_month?: { month: string; label: string; workouts: number } | null;
+  favorite_exercise?: { exercise_name: string; sets: number; volume_kg: number } | null;
+}
+
+export interface HevyImportResult {
+  dry_run: boolean;
+  workouts_in_file: number;
+  new_workouts: number;
+  already_imported: number;
+  first_date: string | null;
+  last_date: string | null;
+  sets: number;
+  exercises_matched: number;
+  unmapped_exercises: string[];
+  warnings: string[];
+  preview: Array<{ date: string; title: string; exercises: number }>;
 }
 
 export interface BodyMetric {
