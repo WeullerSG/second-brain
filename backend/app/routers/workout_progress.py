@@ -5,14 +5,17 @@ evolução por exercício e pré-preenchimento do treino ao vivo.
 import json
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import BodyMetric, WorkoutSession
 from app.schemas import BodyGoal, BodyMetricIn, BodyMetricOut, PrefillRequest
 from app.services.app_settings_store import get_setting, set_setting
+from app.services.hevy_import import HevyImportError, export_csv, import_hevy
 from app.services.workout_progress import compute_stats, history_by_exercise, suggest_next
+from app.services.workout_reports import calendar, rep_records, report
 
 router = APIRouter(prefix="/api/workouts", tags=["Treinos: progresso e corpo"])
 
@@ -108,7 +111,60 @@ def get_exercise_progress(exercise: str = Query(..., min_length=1), db: Session 
         ],
         "pr_kg": max((it["max_weight_kg"] for it in items), default=0.0),
         "best_1rm_kg": max((it["est_1rm_kg"] for it in items), default=0.0),
+        "records": rep_records(items),
     }
+
+
+# ==================== CALENDÁRIO E RELATÓRIOS ====================
+@router.get("/calendar")
+def get_workout_calendar(year: int = Query(default=None, ge=2000, le=2100), db: Session = Depends(get_db)):
+    """Dias treinados no ano, com os treinos de cada dia e as sequências de semanas."""
+    return calendar(_all_sessions(db), year or date.today().year)
+
+
+@router.get("/report")
+def get_workout_report(
+    period: str = Query("month", pattern="^(month|year)$"),
+    key: str = Query(default=None, description="AAAA-MM (mês) ou AAAA (ano)"),
+    db: Session = Depends(get_db),
+):
+    """Relatório do mês ou do ano: totais, comparação com o período anterior, recordes e destaques."""
+    today = date.today()
+    key = key or (today.strftime("%Y-%m") if period == "month" else str(today.year))
+    try:
+        date.fromisoformat(f"{key}-01" if period == "month" else f"{key}-01-01")
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Período inválido (use AAAA-MM para mês ou AAAA para ano)")
+    return report(_all_sessions(db), period, key)
+
+
+# ==================== IMPORTAR E EXPORTAR ====================
+MAX_IMPORT_BYTES = 15 * 1024 * 1024
+
+
+@router.post("/import/hevy")
+async def import_from_hevy(
+    file: UploadFile = File(...),
+    dry_run: bool = Query(False, description="Só mostra o que seria importado"),
+    db: Session = Depends(get_db),
+):
+    """Importa o CSV exportado pelo Hevy. Treinos já importados são pulados."""
+    raw = await file.read(MAX_IMPORT_BYTES + 1)
+    if len(raw) > MAX_IMPORT_BYTES:
+        raise HTTPException(status_code=413, detail="Arquivo grande demais (máximo 15 MB).")
+    try:
+        return import_hevy(db, raw, dry_run=dry_run)
+    except HevyImportError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@router.get("/export.csv")
+def export_workouts_csv(db: Session = Depends(get_db)):
+    """Todos os treinos em CSV (mesmo formato do Hevy, uma linha por série)."""
+    body = "\ufeff" + export_csv(_all_sessions(db))  # BOM: o Excel abre com acentos certos
+    name = f"treinos-{date.today().isoformat()}.csv"
+    return Response(content=body, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 # ==================== TREINO AO VIVO ====================

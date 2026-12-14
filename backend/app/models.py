@@ -284,6 +284,7 @@ class WorkoutPlan(Base):
     notes = Column(Text, nullable=True)
     exercises = Column(JSON, default=list)  # Lista de exercícios prescritos com séries, reps, carga alvo, descanso, RIR
     active = Column(Boolean, default=True)
+    folder = Column(String(60), nullable=True)  # pasta para organizar as fichas (vazio = sem pasta)
     created_at = Column(DateTime, default=utcnow)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
 
@@ -309,6 +310,8 @@ class WorkoutSession(Base):
     max_weight_kg = Column(Float, default=0.0)
     exercises_performed = Column(JSON, default=list)  # Lista detalhada de exercícios e cargas de cada série
     notes = Column(Text, nullable=True)
+    # Origem do treino importado (ex: "hevy:2024-12-11T18:30:push"), para não importar duas vezes
+    source_ref = Column(String(80), nullable=True, index=True)
     created_at = Column(DateTime, default=utcnow)
 
 

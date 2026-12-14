@@ -30,6 +30,9 @@ import type {
   PrefillResult,
   WorkoutStats,
   NewPersonalRecord,
+  WorkoutCalendar,
+  WorkoutReport,
+  HevyImportResult,
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
@@ -613,6 +616,7 @@ export const api = {
     notes?: string;
     exercises: WorkoutPlanExerciseItem[];
     active?: boolean;
+    folder?: string | null;
   }) =>
     request<WorkoutPlan>("/workouts/plans", {
       method: "POST",
@@ -674,6 +678,34 @@ export const api = {
     exercises: Array<{ exercise_id?: number | null; exercise_name: string; equipment?: string; reps?: string; sets?: number }>
   ) => request<PrefillResult[]>("/workouts/prefill", { method: "POST", body: JSON.stringify({ exercises }) }),
   getWorkoutStats: () => request<WorkoutStats>("/workouts/stats"),
+  getWorkoutCalendar: (year: number) => request<WorkoutCalendar>(`/workouts/calendar?year=${year}`),
+  getWorkoutReport: (period: "month" | "year", key: string) =>
+    request<WorkoutReport>(`/workouts/report?period=${period}&key=${encodeURIComponent(key)}`),
+  /** Importa o CSV exportado pelo Hevy; com dryRun só mostra o que entraria. */
+  importHevy: async (file: File, dryRun: boolean) => {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch(`${API_BASE}/workouts/import/hevy?dry_run=${dryRun}`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: form,
+    });
+    if (res.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    if (!res.ok) throw new Error(await errorMessage(res));
+    return (await res.json()) as HevyImportResult;
+  },
+  /** Baixa todos os treinos em CSV (formato do Hevy). */
+  downloadWorkoutsCsv: async () => {
+    const res = await fetch(`${API_BASE}/workouts/export.csv`, { headers: authHeaders() });
+    if (res.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+    if (!res.ok) throw new Error(await errorMessage(res));
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `treinos-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
   getExerciseProgress: (exercise: string) =>
     request<ExerciseProgress>(`/workouts/progress?exercise=${encodeURIComponent(exercise)}`),
   getBodyMetrics: () => request<BodyMetric[]>("/workouts/body"),

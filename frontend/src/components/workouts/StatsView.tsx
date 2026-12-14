@@ -5,6 +5,7 @@ import type { ExerciseProgress, WorkoutSession, WorkoutStats, WorkoutsSummary } 
 import { BodyHeat } from "./BodyMap";
 import { GROUP_MUSCLES } from "./muscles";
 import { Bars, HBar, Heatmap, LineChart } from "./charts";
+import { CalendarView, DataCard, RepRecordsTable, ReportView } from "./ProgressViews";
 import { Empty, MUSCLE_COLOR, MuscleDot, SectionHeader, Stat, fmtKg, fmtNum, formatDay, relativeDay } from "./shared";
 
 type WeekMetric = "volume_kg" | "sets" | "sessions";
@@ -14,7 +15,9 @@ export const StatsView: React.FC<{
   stats: WorkoutStats | null;
   summary: WorkoutsSummary | null;
   onOpenSession: (s: WorkoutSession) => void;
-}> = ({ stats, summary, onOpenSession }) => {
+  onRefresh: () => Promise<void>;
+}> = ({ stats, summary, onOpenSession, onRefresh }) => {
+  const [view, setView] = useState<"overview" | "calendar" | "report">("overview");
   const [weekMetric, setWeekMetric] = useState<WeekMetric>("volume_kg");
   const [exMetric, setExMetric] = useState<ExMetric>("max_weight_kg");
   const [muscleRange, setMuscleRange] = useState<"7d" | "28d">("7d");
@@ -44,24 +47,66 @@ export const StatsView: React.FC<{
     return weekly;
   }, [stats, muscleRange]);
 
-  if (!stats || stats.total_sessions === 0) {
-    return (
-      <div className="px-4 pt-4 pb-28">
-        <Empty
-          icon={<BarChart3 className="w-8 h-8" />}
-          title="Sem dados ainda"
-          text="Finalize seu primeiro treino para ver o mapa de atividade, a evolução das cargas e a recuperação de cada músculo."
-        />
+  const switcher = (
+    <div className="px-4 pt-4">
+      <div className="og-seg">
+        {(
+          [
+            ["overview", "Geral"],
+            ["calendar", "Calendário"],
+            ["report", "Relatórios"],
+          ] as const
+        ).map(([k, l]) => (
+          <button key={k} className={view === k ? "on" : ""} onClick={() => setView(k)}>
+            {l}
+          </button>
+        ))}
       </div>
-    );
-  }
+    </div>
+  );
+
+  const empty = !stats || stats.total_sessions === 0;
+  // O cartão de importação fica sempre na mesma posição: assim o resumo da importação
+  // continua aberto quando a tela troca de "sem dados" para "com dados".
+  return (
+    <div>
+      {empty ? (
+        <div className="px-4 pt-4">
+          <Empty
+            icon={<BarChart3 className="w-8 h-8" />}
+            title="Sem dados ainda"
+            text="Finalize seu primeiro treino, ou importe seu histórico do Hevy abaixo, para ver calendário, relatórios e recordes."
+          />
+        </div>
+      ) : view === "overview" ? (
+        overview()
+      ) : (
+        <div>
+          {switcher}
+          {view === "calendar" ? (
+            <CalendarView onOpenSession={onOpenSession} refreshKey={summary} />
+          ) : (
+            <ReportView onOpenSession={onOpenSession} refreshKey={summary} />
+          )}
+        </div>
+      )}
+      <div className={empty || view === "overview" ? "pb-28" : "hidden"}>
+        <DataCard onImported={onRefresh} />
+      </div>
+    </div>
+  );
+
+  // Chamada como função (não como componente) para não recriar a tela a cada render
+  function overview() {
+    if (!stats) return null;
 
   const weekFmt = (v: number) => (weekMetric === "volume_kg" ? `${fmtNum(v)} kg` : weekMetric === "sets" ? `${v} séries` : `${v} treinos`);
   const exUnit = exMetric === "volume_kg" ? "kg vol." : "kg";
 
   return (
-    <div className="pb-28">
-      <div className="px-4 pt-4">
+    <div>
+      {switcher}
+      <div className="px-4 pt-3">
         <div className="og-card grid grid-cols-3 gap-3">
           <Stat value={stats.total_sessions} label="treinos" />
           <Stat value={`${fmtNum(stats.lifetime_volume_kg / 1000)} t`} label="volume total" />
@@ -138,6 +183,12 @@ export const StatsView: React.FC<{
                 <Stat value={progress.points.length} label="treinos" />
               </div>
               {progress.points.length === 1 && <p className="og-cap og-l2">Treine este exercício mais vezes para ver a curva.</p>}
+              {progress.records && (
+                <>
+                  <div className="og-hair my-1" />
+                  <RepRecordsTable records={progress.records} />
+                </>
+              )}
             </>
           ) : (
             <p className="og-foot og-l2">Sem registros deste exercício.</p>
@@ -247,9 +298,12 @@ export const StatsView: React.FC<{
           ))}
         </div>
         {(summary?.total_sessions || 0) > (summary?.recent_sessions?.length || 0) && (
-          <p className="og-cap og-l3 text-center mt-2">Mostrando os {summary?.recent_sessions.length} treinos mais recentes.</p>
+          <p className="og-cap og-l3 text-center mt-2">
+            Mostrando os {summary?.recent_sessions.length} treinos mais recentes. Os outros estão no Calendário.
+          </p>
         )}
       </div>
     </div>
   );
+  }
 };

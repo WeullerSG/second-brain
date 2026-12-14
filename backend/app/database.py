@@ -111,6 +111,8 @@ NEW_COLUMNS = [
     ("conversations", "agent_id", "INTEGER"),
     ("users", "account_key", "VARCHAR(40)"),
     ("users", "display_name", "VARCHAR(60)"),
+    ("workout_plans", "folder", "VARCHAR(60)"),
+    ("workout_sessions", "source_ref", "VARCHAR(80)"),
 ]
 
 

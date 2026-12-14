@@ -248,7 +248,7 @@ export const WorkoutsSection: React.FC<WorkoutsSectionProps> = ({
           />
         )}
 
-        {tab === "stats" && <StatsView stats={stats} summary={summary} onOpenSession={setOpenSession} />}
+        {tab === "stats" && <StatsView stats={stats} summary={summary} onOpenSession={setOpenSession} onRefresh={refresh} />}
 
         {tab === "body" && <BodyView />}
 
