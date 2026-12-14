@@ -138,6 +138,46 @@ AGENT_TOOLS: list[dict[str, Any]] = [
     },
     {
         "type": "function",
+        "name": "search_spending",
+        "description": (
+            "Busca o que o usuário gastou (ou recebeu) num dia ou período, direto do Open Finance (Pluggy), "
+            "incluindo cada compra do cartão. Use para perguntas como 'quanto gastei ontem?', "
+            "'o que gastei entre dia 3 e dia 10?', 'quanto gastei no iFood em novembro?'. "
+            "Devolve total, lista de lançamentos, totais por categoria, conta, dia e principais lugares."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "date_from": {
+                    "type": "string",
+                    "description": "Primeiro dia (YYYY-MM-DD). Converta datas relativas (ontem, semana passada) usando a data atual.",
+                },
+                "date_to": {
+                    "type": "string",
+                    "description": "Último dia (YYYY-MM-DD), inclusive. Omita para buscar só um dia.",
+                },
+                "query": {
+                    "type": "string",
+                    "description": "Texto para filtrar pela descrição ou estabelecimento (ex: 'ifood', 'uber', 'mercado').",
+                },
+                "category": {
+                    "type": "string",
+                    "description": "Filtra pela categoria (ex: alimentação, transporte, moradia, saúde, lazer).",
+                },
+                "account": {
+                    "type": "string",
+                    "description": "Filtra pela conta ou cartão (ex: 'Nubank', 'cartão', 'PicPay').",
+                },
+                "kind": {
+                    "type": "string",
+                    "description": "'gastos' (padrão), 'entradas' (dinheiro recebido) ou 'tudo'.",
+                },
+            },
+            "required": ["date_from"],
+        },
+    },
+    {
+        "type": "function",
         "name": "add_installment_purchase",
         "description": (
             "Registra uma compra parcelada no cartão de crédito ou um financiamento (carro, imóvel, "
@@ -559,7 +599,8 @@ def build_system_instruction(
         )
     )
 
-    today_str = datetime.now().strftime("%Y-%m-%d")
+    _dias = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"]
+    today_str = f"{datetime.now().strftime('%Y-%m-%d')} ({_dias[datetime.now().weekday()]})"
 
     person = str(db.info.get("name") or "").strip()
     name_line = f"Nome de quem está usando: {person}\n" if person else ""
@@ -575,7 +616,8 @@ def build_system_instruction(
 5. Sempre que o usuário pedir para configurar notificações, agenda de aulas ou horários de treino da semana, chame `upsert_schedule_notification`.
 6. Sempre que o usuário revelar uma preferência permanente, regra pessoal, meta de carga ou informação recorrente, salve na Memória Core com `save_memory_fact`.
 7. Quando o usuário perguntar sobre algum documento enviado (PDF, fatura, ementa, anotação), use `search_documents_rag`.
-8. Responda sempre em Português do Brasil, de forma clara, organizada em Markdown, confirmando os treinos/cargas/valores/datas registrados.
+8. Quando o usuário perguntar quanto gastou, o que gastou ou recebeu num dia ou período (hoje, ontem, dia X, entre dia X e dia Y, semana passada, num mês), chame `search_spending` com as datas em YYYY-MM-DD calculadas a partir da data atual. Responda com o total, os maiores gastos e a divisão por categoria; se a fonte não for a Pluggy, avise que as compras do cartão aparecem agrupadas na fatura.
+9. Responda sempre em Português do Brasil, de forma clara, organizada em Markdown, confirmando os treinos/cargas/valores/datas registrados.
 
 === MEMÓRIA CORE ATUAL (FATOS SOBRE O USUÁRIO) ===
 {mem_lines}
@@ -747,6 +789,20 @@ def execute_tool_call(
             res,
             f"{'Financiamento' if res['category'] == 'financiamento' else 'Parcelamento'} registrado: {res['title']} ({res['total_installments']}x de R$ {res['installment_amount']:.2f})",
         )
+
+    if name == "search_spending":
+        from app.services.spending_search import search_spending, summarize
+
+        result = search_spending(
+            db,
+            date_from=args.get("date_from"),
+            date_to=args.get("date_to"),
+            query=args.get("query"),
+            category=args.get("category"),
+            account=args.get("account"),
+            kind=str(args.get("kind") or "gastos"),
+        )
+        return result, summarize(result)
 
     if name == "add_academic_task":
         task = AcademicTask(
@@ -1054,6 +1110,38 @@ def _run_local_smart_agent_fallback(
     msg = user_message.strip()
     msg_lower = msg.lower()
     val = _extract_brl_value(msg)
+
+    # 0.0 Consulta de gastos por data/período ("quanto gastei ontem?", "o que gastei entre dia 3 e 10?")
+    # (com um valor na frase é para registrar, não para consultar)
+    has_value = val is not None or re.search(r"r\$\s*\d", msg_lower)
+    if not has_value and (re.search(r"\b(quanto|o que|oq|quais|qual)\b.*\b(gastei|gastos?|paguei|comprei|recebi)\b", msg_lower) or re.search(
+        r"\bgastos?\s+(de|do|da|em|entre|no|na|nos|nesta|nessa|neste|nesse)\b", msg_lower
+    )):
+        from app.services.period_parse import parse_period
+        from app.services.spending_search import search_spending, summarize
+
+        period = parse_period(msg)
+        if period:
+            kind = "entradas" if re.search(r"\brecebi\b", msg_lower) else "gastos"
+            result = search_spending(db, period[0].isoformat(), period[1].isoformat(), kind=kind)
+            tools_trace.append(
+                ToolCallTrace(name="search_spending", arguments={"date_from": period[0].isoformat(), "date_to": period[1].isoformat(), "kind": kind}, result_summary=summarize(result))
+            )
+            brl = lambda v: f"R$ {v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+            when = period[0].strftime("%d/%m/%Y") if period[0] == period[1] else f"{period[0].strftime('%d/%m')} a {period[1].strftime('%d/%m/%Y')}"
+            total = result["total_received"] if kind == "entradas" else result["total_spent"]
+            lines = [f"**{'Recebido' if kind == 'entradas' else 'Gasto'} em {when}: {brl(total)}** ({result['count']} lançamentos)"]
+            if result.get("by_category") and kind == "gastos":
+                lines.append("\n**Por categoria:** " + " · ".join(f"{c['name']} {brl(c['total'])}" for c in result["by_category"][:5]))
+            if result["transactions"]:
+                lines.append("")
+                for t in result["transactions"][:12]:
+                    lines.append(f"- {t['date'][8:10]}/{t['date'][5:7]} · {t['description']} · {brl(t['amount'])} ({t['account']})")
+                if result["count"] > 12:
+                    lines.append(f"- … e mais {result['count'] - 12}")
+            for n in result.get("notes", []):
+                lines.append(f"\n> {n}")
+            return "\n".join(lines)
 
     # 0.1 Criar Ficha de Treino / Rotina SmartWorkout com o Agente de Treinos
     if any(

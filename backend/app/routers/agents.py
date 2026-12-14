@@ -72,6 +72,11 @@ AVAILABLE_TOOLS_METADATA: list[dict[str, str]] = [
         "description": "Registra despesas, contas de cartão ou receitas financeiras.",
     },
     {
+        "name": "search_spending",
+        "label": "Buscar Gastos por Data / Período (Open Finance)",
+        "category": "financas",
+    },
+    {
         "name": "update_finance_status",
         "label": "Quitar / Alterar Status de Conta",
         "category": "financas",
@@ -187,6 +192,7 @@ DEFAULT_AGENTS: list[dict[str, Any]] = [
             "e parcelamentos imediatamente com as ferramentas financeiras e destaque sempre o impacto na sobra do salário."
         ),
         "tools_enabled": [
+            "search_spending",
             "upsert_bank_account",
             "add_finance_record",
             "update_finance_status",
@@ -195,6 +201,7 @@ DEFAULT_AGENTS: list[dict[str, Any]] = [
             "save_memory_fact",
         ],
         "quick_prompts": [
+            "Quanto gastei na semana passada?",
             "Quanto vai sobrar do meu salário no próximo mês?",
             "O que tem parcelado atualmente nos meus cartões?",
             "Gastei R$ 120,00 em suplementos (Whey + Creatina) no cartão hoje",
@@ -246,6 +253,25 @@ def _slugify(text: str) -> str:
 
 DEFAULT_AGENTS_SEEDED_FLAG = "seeded_default_agents"
 
+# Ferramenta nova -> ferramenta que o agente já precisa ter para recebê-la automaticamente.
+# Cada par roda uma vez por conta; depois, quem tirar a ferramenta na tela de Agentes fica sem ela.
+NEW_TOOL_GRANTS: list[tuple[str, str]] = [("search_spending", "add_finance_record")]
+
+
+def _grant_new_tools(db: Session) -> None:
+    from app.services.app_settings_store import get_setting, set_setting
+
+    for tool, needs in NEW_TOOL_GRANTS:
+        flag = f"granted_tool_{tool}"
+        if get_setting(db, flag) == "1":
+            continue
+        for agent in db.query(AgentProfile).all():
+            tools = list(agent.tools_enabled or [])
+            if tools and needs in tools and tool not in tools:
+                agent.tools_enabled = tools + [tool]  # lista nova: o JSON só é salvo se o objeto mudar
+        db.commit()
+        set_setting(db, flag, "1")
+
 
 def ensure_default_agents_seeded(db: Session) -> None:
     """Cria os agentes padrão uma única vez (na inicialização do backend).
@@ -257,6 +283,7 @@ def ensure_default_agents_seeded(db: Session) -> None:
 
     from app.services.app_settings_store import get_setting, set_setting
 
+    _grant_new_tools(db)
     if get_setting(db, DEFAULT_AGENTS_SEEDED_FLAG) == "1":
         return
     existing_slugs = {row[0] for row in db.query(AgentProfile.slug).all()}
