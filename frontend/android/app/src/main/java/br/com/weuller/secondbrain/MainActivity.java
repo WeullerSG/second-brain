@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(SleepTimerPlugin.class);
         super.onCreate(savedInstanceState);
         // O Android novo desenha o app por baixo das barras do sistema e do teclado:
         // reserva esse espaço para nada ficar escondido.

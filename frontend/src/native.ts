@@ -2,7 +2,7 @@
  * Recursos do celular no app Android (Capacitor). No navegador/PWA tudo aqui é ignorado,
  * então o mesmo código serve para o site e para o APK.
  */
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { getViewAccount } from "./api";
 import { formatReminderOffset, getUpcomingReminders } from "./reminders";
@@ -133,4 +133,38 @@ export function onReminderTap(open: () => void): () => void {
   return () => {
     handle.then((h) => h.remove());
   };
+}
+
+// ---------------------------------------------------------------- timer de sono
+
+export interface SleepTimerState {
+  active: boolean;
+  /** Horário em que dispara (ms desde 1970); 0 sem timer. */
+  endAt: number;
+  pauseMedia: boolean;
+  lock: boolean;
+  /** O Android deste celular permite bloquear a tela por app (9 ou mais novo). */
+  lockSupported: boolean;
+  /** O bloqueio do Second Brain está ligado em Acessibilidade. */
+  lockEnabled: boolean;
+}
+
+interface SleepTimerPlugin {
+  status(): Promise<SleepTimerState>;
+  start(options: { minutes: number; pauseMedia: boolean; lock: boolean }): Promise<SleepTimerState>;
+  extend(): Promise<SleepTimerState>;
+  cancel(): Promise<SleepTimerState>;
+  openLockSettings(): Promise<void>;
+}
+
+/** Só existe no app Android; no navegador não chame (confira isNativeApp antes). */
+export const SleepTimer = registerPlugin<SleepTimerPlugin>("SleepTimer");
+
+/** Pede a permissão de notificação (para mostrar a contagem); o timer funciona mesmo sem ela. */
+export async function ensureSleepTimerNotification(): Promise<void> {
+  try {
+    if ((await LocalNotifications.checkPermissions()).display !== "granted") await LocalNotifications.requestPermissions();
+  } catch {
+    // sem notificação: segue sem a contagem na barra
+  }
 }

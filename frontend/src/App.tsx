@@ -36,7 +36,9 @@ import {
   Upload,
   Wallet,
   Wrench,
+  Hourglass,
 } from "lucide-react";
+import { SleepTimerSheet, useSleepTimer } from "./components/SleepTimerSheet";
 import { api, getViewAccount, setViewAccount } from "./api";
 import {
   isNativeApp,
@@ -504,6 +506,10 @@ export default function App({
     await loadConversations();
   };
 
+  // Timer de sono (app Android)
+  const [showSleepTimer, setShowSleepTimer] = useState(false);
+  const sleepTimer = useSleepTimer(isNativeApp);
+
   const openSettings = () => {
     setSettingsModelDraft(selectedModel);
     setShowSettings(true);
@@ -802,6 +808,25 @@ export default function App({
                 </span>
                 <span className="text-slate-400 truncate">{selectedModel}</span>
               </button>
+
+              {/* Timer de sono (só no app Android) */}
+              {isNativeApp && (
+                <button
+                  onClick={() => {
+                    setShowSleepTimer(true);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between gap-2 text-xs font-semibold rounded-lg px-3 py-2.5 border ${inputSurface}`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Hourglass className="w-4 h-4" />
+                    Timer de sono
+                  </span>
+                  <span className={sleepTimer.left != null ? "text-acc-ink font-bold tabular-nums" : "text-slate-400"}>
+                    {sleepTimer.left != null ? `${Math.ceil(sleepTimer.left / 60000)} min` : "desligado"}
+                  </span>
+                </button>
+              )}
 
               {/* Lista completa de seções */}
               <div className="space-y-1 pt-1">
@@ -2898,6 +2923,10 @@ export default function App({
           </div>
         )}
       </div>
+
+      {showSleepTimer && (
+        <SleepTimerSheet timer={sleepTimer} cardSurface={cardSurface} inputSurface={inputSurface} onClose={() => setShowSleepTimer(false)} />
+      )}
 
       {/* Bottom Nav Mobile (PWA) */}
       <nav
