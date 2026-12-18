@@ -143,9 +143,8 @@ export interface SleepTimerState {
   endAt: number;
   pauseMedia: boolean;
   lock: boolean;
-  /** O Android deste celular permite bloquear a tela por app (9 ou mais novo). */
   lockSupported: boolean;
-  /** O bloqueio do Second Brain está ligado em Acessibilidade. */
+  /** O app já foi autorizado a bloquear a tela (administrador do dispositivo). */
   lockEnabled: boolean;
 }
 
@@ -155,6 +154,7 @@ interface SleepTimerPlugin {
   extend(): Promise<SleepTimerState>;
   cancel(): Promise<SleepTimerState>;
   openLockSettings(): Promise<void>;
+  disableLock(): Promise<SleepTimerState>;
 }
 
 /** Só existe no app Android; no navegador não chame (confira isNativeApp antes). */

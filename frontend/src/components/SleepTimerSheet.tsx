@@ -179,7 +179,7 @@ export const SleepTimerSheet: React.FC<{
                   <Lock className="w-4 h-4 shrink-0" />
                   <span>
                     <span className="font-bold block">Bloquear a tela</span>
-                    <span className="text-slate-400">Igual ao botão de energia; a digital continua funcionando.</span>
+                    <span className="text-slate-400">Ao acordar, o Android pode pedir a senha ou o PIN em vez da digital.</span>
                   </span>
                 </button>
               )}
@@ -188,13 +188,23 @@ export const SleepTimerSheet: React.FC<{
             {needsLockSetup && (
               <div className="rounded-lg border border-warn/40 bg-warn/10 p-3 space-y-2 text-xs">
                 <p>
-                  Para bloquear a tela, o Android pede que você ligue uma vez o serviço <strong>Second Brain: bloquear a tela</strong> em
-                  Acessibilidade (em "Apps instalados" ou "Serviços baixados"). Ele só bloqueia a tela: não lê nada do que aparece nela.
+                  Para bloquear a tela, o Android pede uma autorização, uma vez só. A única coisa que ela permite é bloquear a tela.
+                  Sem ela, o timer só pausa a música e a tela apaga sozinha depois.
                 </p>
                 <button type="button" className={chip(false)} onClick={() => SleepTimer.openLockSettings()}>
-                  Abrir Acessibilidade
+                  Autorizar bloqueio
                 </button>
               </div>
+            )}
+
+            {state?.lockEnabled && (
+              <p className="text-[11px] text-slate-400">
+                Bloqueio autorizado. Para desinstalar o app, retire a autorização antes:{" "}
+                <button type="button" className="underline font-bold" onClick={() => run(SleepTimer.disableLock)}>
+                  retirar
+                </button>
+                .
+              </p>
             )}
 
             <button

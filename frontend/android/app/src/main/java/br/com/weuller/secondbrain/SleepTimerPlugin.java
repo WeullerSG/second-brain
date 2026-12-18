@@ -2,7 +2,7 @@ package br.com.weuller.secondbrain;
 
 import android.content.Context;
 import android.content.Intent;
-import android.provider.Settings;
+import android.app.admin.DevicePolicyManager;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -21,8 +21,8 @@ public class SleepTimerPlugin extends Plugin {
         out.put("endAt", end);
         out.put("pauseMedia", SleepTimer.prefs(c).getBoolean("pauseMedia", true));
         out.put("lock", SleepTimer.prefs(c).getBoolean("lock", true));
-        out.put("lockSupported", SleepLockService.isSupported());
-        out.put("lockEnabled", SleepLockService.isEnabled(c));
+        out.put("lockSupported", true);
+        out.put("lockEnabled", SleepLock.isEnabled(c));
         return out;
     }
 
@@ -60,11 +60,20 @@ public class SleepTimerPlugin extends Plugin {
         call.resolve(state());
     }
 
-    /** Abre a tela de Acessibilidade do Android para ligar o bloqueio. */
+    /** Abre a tela do Android que autoriza o app a bloquear a tela. */
     @PluginMethod
     public void openLockSettings(PluginCall call) {
-        Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        getContext().startActivity(intent);
+        Intent intent = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+            .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, SleepLock.component(getContext()))
+            .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "Usado só para bloquear a tela quando o timer de sono termina.");
+        getActivity().startActivity(intent);
         call.resolve();
+    }
+
+    /** Retira a autorização de bloqueio (precisa ser feito antes de desinstalar o app). */
+    @PluginMethod
+    public void disableLock(PluginCall call) {
+        SleepLock.disable(getContext().getApplicationContext());
+        call.resolve(state());
     }
 }
