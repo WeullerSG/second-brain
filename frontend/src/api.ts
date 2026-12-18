@@ -33,6 +33,7 @@ import type {
   WorkoutCalendar,
   WorkoutReport,
   HevyImportResult,
+  AIStatus,
 } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_URL || "/api";
@@ -176,6 +177,13 @@ export const api = {
   saveGeminiKey: (api_key: string) =>
     request<ConnectionsStatus>("/settings/connections/gemini", { method: "PUT", body: JSON.stringify({ api_key }) }),
   deleteGeminiKey: () => request<ConnectionsStatus>("/settings/connections/gemini", { method: "DELETE" }),
+  // IAs do agente: chave por provedor e qual está em uso
+  getAIStatus: () => request<AIStatus>("/settings/connections/ai"),
+  saveAIProvider: (id: string, data: { api_key?: string; base_url?: string; model?: string }) =>
+    request<AIStatus>(`/settings/connections/ai/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteAIProvider: (id: string) => request<AIStatus>(`/settings/connections/ai/${id}`, { method: "DELETE" }),
+  setActiveAI: (provider: string, model?: string) =>
+    request<AIStatus>("/settings/connections/ai/active", { method: "PUT", body: JSON.stringify({ provider, model }) }),
 
   setupAccount: (username: string, password: string) =>
     request<{ token: string; username: string }>("/auth/setup", {

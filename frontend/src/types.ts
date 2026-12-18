@@ -287,6 +287,28 @@ export interface ConversationDetail extends ConversationSummary {
 export interface AppSettings {
   agent_model: string;
   available_models: string[];
+  /** Provedor de IA em uso (gemini, openai, anthropic...). */
+  provider?: string;
+  provider_label?: string;
+}
+
+export interface AIProviderInfo {
+  id: string;
+  label: string;
+  key_url: string | null;
+  has_key: boolean;
+  source: "own" | "server" | null;
+  needs_retype: boolean;
+  model: string;
+  models: string[];
+  base_url: string | null;
+  active: boolean;
+}
+
+export interface AIStatus {
+  can_store: boolean;
+  active: string;
+  providers: AIProviderInfo[];
 }
 
 export interface FineTuneExample {

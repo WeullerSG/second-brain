@@ -56,6 +56,15 @@ def chat_with_agent(payload: ChatRequest, db: Session = Depends(get_db)):
         db.add(conv)
         db.flush()
 
+    # Conversa até aqui: provedores sem sessão no servidor (OpenAI, Claude...) precisam recebê-la
+    history = [
+        {"role": m.role, "text": m.text}
+        for m in db.query(ConversationMessage)
+        .filter(ConversationMessage.conversation_id == conv.id)
+        .order_by(ConversationMessage.id.desc())
+        .limit(16)
+        .all()[::-1]
+    ]
     db.add(ConversationMessage(conversation_id=conv.id, role="user", text=payload.message))
     db.commit()
 
@@ -67,6 +76,7 @@ def chat_with_agent(payload: ChatRequest, db: Session = Depends(get_db)):
         model_override=model,
         save_for_finetune=payload.save_for_finetune,
         agent_id=payload.agent_id or conv.agent_id,
+        history=history,
     )
 
     db.add(
