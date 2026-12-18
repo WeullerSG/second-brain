@@ -209,10 +209,12 @@ class ConversationRename(BaseModel):
 class AppSettingsOut(BaseModel):
     agent_model: str
     available_models: list[str]
+    provider: str = "gemini"
+    provider_label: str = "Google Gemini"
 
 
 class AppSettingsUpdate(BaseModel):
-    agent_model: str = Field(..., min_length=1, max_length=80)
+    agent_model: str = Field(..., min_length=1, max_length=120)
 
 
 # --- Fine-Tune Dataset ---

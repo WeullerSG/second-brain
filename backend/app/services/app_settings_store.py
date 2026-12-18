@@ -32,9 +32,28 @@ def set_setting(db: Session, key: str, value: str) -> None:
 
 
 def get_agent_model(db: Session) -> str:
+    """Modelo em uso: o do provedor ativo (Gemini ou outro)."""
+    from app.services import ai_providers
+
+    external = ai_providers.active_external(db)
+    if external:
+        return external.model
     return get_setting(db, AGENT_MODEL_KEY) or settings.GEMINI_AGENT_MODEL
 
 
+def set_agent_model(db: Session, model: str) -> None:
+    from app.services import ai_providers
+
+    external = ai_providers.active_external(db)
+    ai_providers.set_model(db, external.id if external else "gemini", model)
+
+
 def available_agent_models(db: Session) -> list[str]:
-    models = [get_agent_model(db), settings.GEMINI_AGENT_MODEL, *SUGGESTED_AGENT_MODELS]
+    from app.services import ai_providers
+
+    external = ai_providers.active_external(db)
+    if external:
+        models = [external.model, *ai_providers.cached_models(db, external.id)]
+    else:
+        models = [get_agent_model(db), settings.GEMINI_AGENT_MODEL, *SUGGESTED_AGENT_MODELS]
     return list(dict.fromkeys(m for m in models if m))

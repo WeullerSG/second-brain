@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Check, Copy, KeyRound, LogIn, Trash2, UserPlus } from "lucide-react";
+import { AIProviders } from "./AIProviders";
 import { api, setViewAccount, type AccessLogItem, type AccountsList, type ConnectionsStatus } from "../api";
 
 interface Props {
@@ -42,7 +43,7 @@ export const AccountSettings: React.FC<Props> = ({ isOwner, viewing, inputSurfac
             </p>
           )}
           <PluggyForm status={status} inputSurface={inputSurface} onChanged={changed} />
-          <GeminiForm status={status} inputSurface={inputSurface} onChanged={changed} />
+          <AIProviders inputSurface={inputSurface} onChanged={onChanged} />
         </div>
       )}
 
@@ -171,50 +172,6 @@ const PluggyForm: React.FC<FormProps> = ({ status, inputSurface, onChanged }) =>
           <input className={field} type="password" placeholder="Client Secret" aria-label="Client Secret da Pluggy" autoComplete="new-password" value={secret} onChange={(e) => setSecret(e.target.value)} />
           <input className={field} placeholder="IDs de conexão (opcional)" aria-label="IDs de conexão" autoComplete="off" spellCheck={false} value={items} onChange={(e) => setItems(e.target.value)} />
           <button type="button" className={ghost} disabled={f.busy || id.trim().length < 10 || secret.trim().length < 10} onClick={save}>
-            <Check className="w-3.5 h-3.5" /> {f.busy ? "Testando..." : "Testar e salvar"}
-          </button>
-        </div>
-      )}
-      {f.message && <p className="text-[11px] text-slate-400" role="status">{f.message}</p>}
-    </div>
-  );
-};
-
-const GeminiForm: React.FC<FormProps> = ({ status, inputSurface, onChanged }) => {
-  const f = useKeyForm(onChanged);
-  const [key, setKey] = useState("");
-  return (
-    <div className="space-y-2">
-      <KeyHeader
-        title="Gemini (agente)"
-        source={status.gemini.source}
-        retype={status.gemini.needs_retype}
-        canStore={status.can_store}
-        open={f.open}
-        busy={f.busy}
-        onToggle={() => f.setOpen(!f.open)}
-        onRemove={() => window.confirm("Apagar a chave do Gemini desta conta?") && f.run(api.deleteGeminiKey, "Chave do Gemini apagada.")}
-      />
-      {f.open && (
-        <div className="space-y-2">
-          <p className="text-[11px] text-slate-400">Opcional. Sem uma chave própria, a conta usa a do servidor e divide a cota.</p>
-          <input
-            className={`w-full rounded-lg px-3 py-2 text-xs border font-mono ${inputSurface}`}
-            type="password"
-            placeholder="Chave da API do Gemini"
-            aria-label="Chave da API do Gemini"
-            autoComplete="new-password"
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-          />
-          <button
-            type="button"
-            className={ghost}
-            disabled={f.busy || key.trim().length < 10}
-            onClick={async () => {
-              if (await f.run(() => api.saveGeminiKey(key.trim()), "Chave do Gemini testada e salva.")) setKey("");
-            }}
-          >
             <Check className="w-3.5 h-3.5" /> {f.busy ? "Testando..." : "Testar e salvar"}
           </button>
         </div>

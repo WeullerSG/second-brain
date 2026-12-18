@@ -1624,6 +1624,7 @@ def run_agent_interaction(
     model_override: Optional[str] = None,
     save_for_finetune: bool = False,
     agent_id: Optional[int] = None,
+    history: Optional[list[dict[str, str]]] = None,
 ) -> ChatResponse:
     """
     Executa um turno completo com o Agente Gemini via Interactions API (`client.interactions.create`),
@@ -1676,142 +1677,173 @@ def run_agent_interaction(
         system_instruction += f"\n\n=== TRECHOS RELEVANTES DOS ARQUIVOS ENVIADOS (RAG AUTOMÁTICO) ===\n{rag_context_text}\n"
 
     tools_trace: list[ToolCallTrace] = []
-    client = get_genai_client()
-
-    if client is None:
-        reply_text = _run_local_smart_agent_fallback(
-            db=db,
-            user_message=user_message,
-            rag_sources=rag_sources,
-            tools_trace=tools_trace,
-            error_reason="GEMINI_API_KEY não configurada",
-        )
-        latency_ms = int((time.perf_counter() - start_ts) * 1000)
-        return ChatResponse(
-            interaction_id=None,
-            reply=reply_text,
-            model=f"{model_name} (Local Smart Agent)",
-            tools_called=tools_trace,
-            rag_sources=rag_sources,
-            tokens_used=max(1, len(reply_text) // 4),
-            latency_ms=latency_ms,
-            agent_id=agent_profile.id if agent_profile else None,
-            agent_name=agent_profile.name if agent_profile else "Second Brain AI",
-        )
+    from app.services import ai_providers
 
     total_tokens = 0
     input_tokens = 0
     output_tokens = 0
-    interaction = None
+    interaction_id_out = None
+    external = ai_providers.active_external(db)
+    if external:
+        # Outro provedor (OpenAI, Claude, Groq...): sem sessão no servidor, o histórico vai junto
+        model_name = external.model
 
-    try:
-        create_kwargs: dict[str, Any] = {
-            "model": model_name,
-            "input": user_message,
-            "system_instruction": system_instruction,
-            "tools": active_tools,
-        }
-        if previous_interaction_id:
-            create_kwargs["previous_interaction_id"] = previous_interaction_id
+        def _run_tool(fn_name: str, fn_args: dict[str, Any]) -> dict[str, Any]:
+            result_dict, summary_str = execute_tool_call(db, fn_name, fn_args, rag_sources)
+            tools_trace.append(ToolCallTrace(name=fn_name, arguments=fn_args, result_summary=summary_str))
+            return result_dict
 
-        # Tenta o modelo escolhido e, se der timeout/504/sobrecarga, cai automaticamente para os próximos.
-        candidate_models = [model_name] + [m for m in MODEL_FALLBACK_CHAIN if m != model_name]
-        last_err: Optional[Exception] = None
-        for candidate in candidate_models:
-            create_kwargs["model"] = candidate
-            attempt_kwargs = dict(create_kwargs)
-            try:
-                try:
-                    interaction = client.interactions.create(**attempt_kwargs)
-                except Exception:
-                    if not previous_interaction_id:
-                        raise
-                    # Sessão anterior pode não ser aceita: tenta sem previous_interaction_id
-                    attempt_kwargs.pop("previous_interaction_id", None)
-                    interaction = client.interactions.create(**attempt_kwargs)
-                model_name = candidate
-                last_err = None
-                break
-            except Exception as err:
-                print(f"[Gemini] modelo '{candidate}' falhou: {str(err)[:140]}")
-                last_err = err
-        if interaction is None and last_err is not None:
-            raise last_err
-
-        # Contabiliza tokens do primeiro turno
-        if getattr(interaction, "usage", None):
-            total_tokens += getattr(interaction.usage, "total_tokens", 0) or 0
-            input_tokens += getattr(interaction.usage, "input_tokens", 0) or 0
-            output_tokens += getattr(interaction.usage, "output_tokens", 0) or 0
-
-        # Loop para resolver tool calls (até 4 rodadas encadeadas)
-        for _ in range(4):
-            function_calls = [
-                step
-                for step in (getattr(interaction, "steps", None) or [])
-                if getattr(step, "type", None) == "function_call"
-            ]
-            if not function_calls:
-                break
-
-            function_results_input = []
-            for fc_step in function_calls:
-                fn_name = fc_step.name
-                fn_args = dict(fc_step.arguments) if fc_step.arguments else {}
-                result_dict, summary_str = execute_tool_call(db, fn_name, fn_args, rag_sources)
-
-                tools_trace.append(
-                    ToolCallTrace(
-                        name=fn_name,
-                        arguments=fn_args,
-                        result_summary=summary_str,
-                    )
-                )
-                function_results_input.append(
-                    {
-                        "type": "function_result",
-                        "call_id": fc_step.id,
-                        "name": fn_name,
-                        "result": [{"type": "text", "text": json.dumps(result_dict, ensure_ascii=False)}],
-                    }
-                )
-
-            try:
-                updated_sys_instruction = build_system_instruction(db, agent_profile=agent_profile)
-                interaction = client.interactions.create(
-                    model=model_name,
-                    previous_interaction_id=interaction.id,
-                    system_instruction=updated_sys_instruction,
-                    tools=active_tools,
-                    input=function_results_input,
-                )
-                if getattr(interaction, "usage", None):
-                    total_tokens += getattr(interaction.usage, "total_tokens", 0) or 0
-                    input_tokens += getattr(interaction.usage, "input_tokens", 0) or 0
-                    output_tokens += getattr(interaction.usage, "output_tokens", 0) or 0
-            except Exception as follow_err:
-                print(f"[Agent Tool Follow-up Warning] {follow_err}")
-                break
-
-        reply_text = getattr(interaction, "output_text", None) or ""
-        if not reply_text.strip():
-            if tools_trace:
+        try:
+            reply_text, used = ai_providers.chat(
+                external, system_instruction, history or [], user_message, active_tools, _run_tool,
+                refresh_system=lambda: build_system_instruction(db, agent_profile=agent_profile),
+            )
+            input_tokens, output_tokens = used["input"], used["output"]
+            total_tokens = input_tokens + output_tokens
+            if not reply_text:
                 bullets = "\n".join(f"- ✅ **{t.name}**: {t.result_summary}" for t in tools_trace)
-                reply_text = f"Pronto! Executei as seguintes ações para você:\n\n{bullets}"
-            else:
-                reply_text = "Operação concluída com sucesso."
-        interaction_id_out = getattr(interaction, "id", None)
+                reply_text = f"Pronto! Executei as seguintes ações para você:\n\n{bullets}" if tools_trace else "Operação concluída com sucesso."
+        except Exception as api_err:
+            print(f"[{external.label}] {str(api_err)[:200]}")
+            db.rollback()
+            reply_text = _run_local_smart_agent_fallback(
+                db=db, user_message=user_message, rag_sources=rag_sources, tools_trace=tools_trace,
+                error_reason=f"{external.label}: {api_err}",
+            )
+    else:
+        client = get_genai_client()
 
-    except Exception as api_err:
-        print(f"[Gemini API Fallback] {api_err}")
-        reply_text = _run_local_smart_agent_fallback(
-            db=db,
-            user_message=user_message,
-            rag_sources=rag_sources,
-            tools_trace=tools_trace,
-            error_reason=str(api_err),
-        )
-        interaction_id_out = None
+        if client is None:
+            reply_text = _run_local_smart_agent_fallback(
+                db=db,
+                user_message=user_message,
+                rag_sources=rag_sources,
+                tools_trace=tools_trace,
+                error_reason="nenhuma chave de IA configurada",
+            )
+            latency_ms = int((time.perf_counter() - start_ts) * 1000)
+            return ChatResponse(
+                interaction_id=None,
+                reply=reply_text,
+                model=f"{model_name} (Local Smart Agent)",
+                tools_called=tools_trace,
+                rag_sources=rag_sources,
+                tokens_used=max(1, len(reply_text) // 4),
+                latency_ms=latency_ms,
+                agent_id=agent_profile.id if agent_profile else None,
+                agent_name=agent_profile.name if agent_profile else "Second Brain AI",
+            )
+
+        interaction = None
+
+        try:
+            create_kwargs: dict[str, Any] = {
+                "model": model_name,
+                "input": user_message,
+                "system_instruction": system_instruction,
+                "tools": active_tools,
+            }
+            if previous_interaction_id:
+                create_kwargs["previous_interaction_id"] = previous_interaction_id
+
+            # Tenta o modelo escolhido e, se der timeout/504/sobrecarga, cai automaticamente para os próximos.
+            candidate_models = [model_name] + [m for m in MODEL_FALLBACK_CHAIN if m != model_name]
+            last_err: Optional[Exception] = None
+            for candidate in candidate_models:
+                create_kwargs["model"] = candidate
+                attempt_kwargs = dict(create_kwargs)
+                try:
+                    try:
+                        interaction = client.interactions.create(**attempt_kwargs)
+                    except Exception:
+                        if not previous_interaction_id:
+                            raise
+                        # Sessão anterior pode não ser aceita: tenta sem previous_interaction_id
+                        attempt_kwargs.pop("previous_interaction_id", None)
+                        interaction = client.interactions.create(**attempt_kwargs)
+                    model_name = candidate
+                    last_err = None
+                    break
+                except Exception as err:
+                    print(f"[Gemini] modelo '{candidate}' falhou: {str(err)[:140]}")
+                    last_err = err
+            if interaction is None and last_err is not None:
+                raise last_err
+
+            # Contabiliza tokens do primeiro turno
+            if getattr(interaction, "usage", None):
+                total_tokens += getattr(interaction.usage, "total_tokens", 0) or 0
+                input_tokens += getattr(interaction.usage, "input_tokens", 0) or 0
+                output_tokens += getattr(interaction.usage, "output_tokens", 0) or 0
+
+            # Loop para resolver tool calls (até 4 rodadas encadeadas)
+            for _ in range(4):
+                function_calls = [
+                    step
+                    for step in (getattr(interaction, "steps", None) or [])
+                    if getattr(step, "type", None) == "function_call"
+                ]
+                if not function_calls:
+                    break
+
+                function_results_input = []
+                for fc_step in function_calls:
+                    fn_name = fc_step.name
+                    fn_args = dict(fc_step.arguments) if fc_step.arguments else {}
+                    result_dict, summary_str = execute_tool_call(db, fn_name, fn_args, rag_sources)
+
+                    tools_trace.append(
+                        ToolCallTrace(
+                            name=fn_name,
+                            arguments=fn_args,
+                            result_summary=summary_str,
+                        )
+                    )
+                    function_results_input.append(
+                        {
+                            "type": "function_result",
+                            "call_id": fc_step.id,
+                            "name": fn_name,
+                            "result": [{"type": "text", "text": json.dumps(result_dict, ensure_ascii=False)}],
+                        }
+                    )
+
+                try:
+                    updated_sys_instruction = build_system_instruction(db, agent_profile=agent_profile)
+                    interaction = client.interactions.create(
+                        model=model_name,
+                        previous_interaction_id=interaction.id,
+                        system_instruction=updated_sys_instruction,
+                        tools=active_tools,
+                        input=function_results_input,
+                    )
+                    if getattr(interaction, "usage", None):
+                        total_tokens += getattr(interaction.usage, "total_tokens", 0) or 0
+                        input_tokens += getattr(interaction.usage, "input_tokens", 0) or 0
+                        output_tokens += getattr(interaction.usage, "output_tokens", 0) or 0
+                except Exception as follow_err:
+                    print(f"[Agent Tool Follow-up Warning] {follow_err}")
+                    break
+
+            reply_text = getattr(interaction, "output_text", None) or ""
+            if not reply_text.strip():
+                if tools_trace:
+                    bullets = "\n".join(f"- ✅ **{t.name}**: {t.result_summary}" for t in tools_trace)
+                    reply_text = f"Pronto! Executei as seguintes ações para você:\n\n{bullets}"
+                else:
+                    reply_text = "Operação concluída com sucesso."
+            interaction_id_out = getattr(interaction, "id", None)
+
+        except Exception as api_err:
+            print(f"[Gemini API Fallback] {api_err}")
+            reply_text = _run_local_smart_agent_fallback(
+                db=db,
+                user_message=user_message,
+                rag_sources=rag_sources,
+                tools_trace=tools_trace,
+                error_reason=str(api_err),
+            )
+            interaction_id_out = None
 
     latency_ms = int((time.perf_counter() - start_ts) * 1000)
 

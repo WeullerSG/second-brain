@@ -432,10 +432,12 @@ def _ask_gemini(db: Session, system: str, prompt: str, operation: str) -> Option
     """Resposta em JSON, ou None se o Gemini não estiver disponível."""
     from app.services.app_settings_store import get_agent_model
     from app.services.agent import MODEL_FALLBACK_CHAIN
+    from app.services import ai_providers
     from app.services.embeddings import get_genai_client
 
-    client = get_genai_client()
-    if client is None:
+    external = ai_providers.active_external(db)
+    client = None if external else get_genai_client()
+    if client is None and not external:
         return None
     schema = {
         "type": "object",
@@ -460,6 +462,20 @@ def _ask_gemini(db: Session, system: str, prompt: str, operation: str) -> Option
         },
         "required": ["title", "summary", "allowed_equipment", "exercises"],
     }
+    if external:
+        try:
+            data, used = ai_providers.generate_json(external, system, prompt, schema)
+            if not isinstance(data.get("exercises"), list):
+                raise ValueError("resposta fora do formato")
+            db.add(UsageLog(model=external.model, operation=operation, input_tokens=used["input"],
+                            output_tokens=used["output"], total_tokens=used["input"] + used["output"],
+                            user_Preview=prompt[:200]))
+            db.commit()
+            return data
+        except Exception as exc:
+            db.rollback()
+            print(f"[Agente de treino] {external.label} falhou: {str(exc)[:160]}")
+            return None
     first = get_agent_model(db)
     for model in ([first] + [m for m in MODEL_FALLBACK_CHAIN if m != first])[:2]:
         try:

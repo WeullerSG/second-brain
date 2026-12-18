@@ -172,6 +172,100 @@ def delete_gemini(db: Session = Depends(get_db)):
     return _status(db)
 
 
+# ==================== PROVEDORES DE IA ====================
+class AIKey(BaseModel):
+    api_key: Optional[str] = Field(default=None, max_length=400)
+    base_url: Optional[str] = Field(default=None, max_length=300)
+    model: Optional[str] = Field(default=None, max_length=120)
+
+
+class AIActive(BaseModel):
+    provider: str
+    model: Optional[str] = Field(default=None, max_length=120)
+
+
+def _provider_or_404(pid: str) -> dict:
+    from app.services import ai_providers
+
+    if pid not in ai_providers.PROVIDERS:
+        raise HTTPException(status_code=404, detail="Provedor de IA desconhecido.")
+    return ai_providers.PROVIDERS[pid]
+
+
+@connections_router.get("/ai")
+def ai_status(db: Session = Depends(get_db)):
+    from app.services import ai_providers
+
+    return ai_providers.status(db)
+
+
+@connections_router.put("/ai/active")
+def ai_set_active(payload: AIActive, db: Session = Depends(get_db)):
+    """Troca a IA em uso. Precisa já ter chave (e modelo) para o provedor escolhido."""
+    from app.services import ai_providers
+    from app.services.app_settings_store import set_setting
+
+    info = _provider_or_404(payload.provider)
+    if payload.model and payload.model.strip():
+        ai_providers.set_model(db, payload.provider, payload.model)
+    if not ai_providers.key_of(db, payload.provider):
+        raise HTTPException(status_code=400, detail=f"Adicione a chave de {info['label']} antes de ativar.")
+    if not ai_providers.model_of(db, payload.provider):
+        raise HTTPException(status_code=400, detail="Escolha um modelo antes de ativar.")
+    set_setting(db, ai_providers.ACTIVE_KEY, payload.provider)
+    return ai_providers.status(db)
+
+
+@connections_router.put("/ai/{pid}")
+def ai_save(pid: str, payload: AIKey, db: Session = Depends(get_db)):
+    """Testa a chave listando os modelos (não gasta geração) e guarda criptografada."""
+    import json as _json
+
+    from app.services import ai_providers
+    from app.services.app_settings_store import set_setting
+
+    info = _provider_or_404(pid)
+    new_key = (payload.api_key or "").strip()
+    if new_key:
+        _require_storage()
+    key = new_key or ai_providers.key_of(db, pid)
+    if len(key) < 10:
+        raise HTTPException(status_code=400, detail="Informe a chave da API.")
+    try:
+        base = ai_providers.base_url_of(db, pid)
+        if pid == "custom" and payload.base_url is not None:
+            base = ai_providers.check_base_url(payload.base_url)
+        if not base and info["kind"] != "gemini":
+            raise ai_providers.AIError("Informe o endereço da API (ex: https://api.exemplo.com/v1).")
+        models = ai_providers.list_models(ai_providers.Provider(pid, info["label"], info["kind"], base, key, ""))
+    except ai_providers.AIError as exc:
+        raise HTTPException(status_code=400, detail=ai_providers.friendly_error(exc, info["label"]) if exc.status else str(exc))
+
+    if new_key:
+        secrets_store.set_secret(db, ai_providers._secret_key(pid), new_key)
+    if pid == "custom":
+        set_setting(db, "ai_base_url:custom", base)
+    set_setting(db, f"ai_models:{pid}", _json.dumps(models[:400]))
+    model = (payload.model or "").strip() or ai_providers.model_of(db, pid)
+    if not model and models:
+        model = (info.get("models") or models)[0] if info["kind"] == "anthropic" else ""
+    if model:
+        ai_providers.set_model(db, pid, model)
+    return ai_providers.status(db)
+
+
+@connections_router.delete("/ai/{pid}")
+def ai_delete(pid: str, db: Session = Depends(get_db)):
+    from app.services import ai_providers
+    from app.services.app_settings_store import set_setting
+
+    _provider_or_404(pid)
+    secrets_store.clear_secret(db, ai_providers._secret_key(pid))
+    if ai_providers.active_id(db) == pid and pid != "gemini":
+        set_setting(db, ai_providers.ACTIVE_KEY, "gemini")
+    return ai_providers.status(db)
+
+
 def _test_gemini(key: str) -> Optional[str]:
     """Só lista os modelos: não gasta cota de geração."""
     from google import genai

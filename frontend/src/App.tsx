@@ -2078,10 +2078,10 @@ export default function App({
 
               <div className="space-y-2">
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Versão do modelo do agente
+                  Modelo da IA em uso
                 </label>
                 <div className="space-y-1.5">
-                  {availableModels.map((m) => (
+                  {availableModels.slice(0, 8).map((m) => (
                     <label
                       key={m}
                       className={`flex items-center gap-2 text-xs px-3 py-2 rounded-lg border cursor-pointer ${
@@ -2100,13 +2100,19 @@ export default function App({
                     </label>
                   ))}
                 </div>
+                <datalist id="agent-models-all">
+                  {availableModels.map((m) => (
+                    <option key={m} value={m} />
+                  ))}
+                </datalist>
                 <label className="block text-[11px] text-slate-400 pt-1">
-                  Ou digite o nome de outro modelo:
+                  Ou digite o nome de outro modelo{availableModels.length > 8 ? ` (${availableModels.length} disponíveis)` : ""}:
                 </label>
                 <input
                   value={settingsModelDraft}
                   onChange={(e) => setSettingsModelDraft(e.target.value)}
-                  placeholder="ex: gemini-3.8-flash"
+                  placeholder="nome do modelo"
+                  list="agent-models-all"
                   className={`w-full rounded-lg px-3 py-2 text-xs border font-mono ${inputSurface}`}
                 />
                 <p className="text-[11px] text-slate-400">
@@ -2165,7 +2171,23 @@ export default function App({
                 </div>
               </div>
 
-              <AccountSettings isOwner={isOwner} viewing={!!viewing} inputSurface={inputSurface} onChanged={refreshAll} />
+              <AccountSettings
+                isOwner={isOwner}
+                viewing={!!viewing}
+                inputSurface={inputSurface}
+                onChanged={() => {
+                  refreshAll();
+                  // Trocar a IA em uso muda o modelo e a lista de modelos
+                  api
+                    .getSettings()
+                    .then((cfg) => {
+                      setSelectedModel(cfg.agent_model);
+                      setAvailableModels(cfg.available_models);
+                      setSettingsModelDraft(cfg.agent_model);
+                    })
+                    .catch(() => {});
+                }}
+              />
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
