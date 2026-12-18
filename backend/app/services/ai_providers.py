@@ -5,7 +5,7 @@ qual provedor e qual modelo estão ativos; dá para trocar a qualquer momento.
 - gemini: caminho nativo que já existia (Interactions API), tratado em services/agent.py.
 - anthropic: Messages API.
 - os demais falam o formato "OpenAI compatível" (/chat/completions e /models): OpenAI, Groq,
-  OpenRouter, DeepSeek, Mistral, xAI e qualquer outro serviço informado em "custom".
+  OpenRouter, DeepSeek, Mistral, xAI, NVIDIA e qualquer outro serviço informado em "custom".
 
 A busca nos documentos (embeddings do RAG) continua usando a chave do Gemini.
 """
@@ -45,6 +45,8 @@ PROVIDERS: dict[str, dict[str, Any]] = {
     "mistral": {"label": "Mistral", "kind": "openai", "base_url": "https://api.mistral.ai/v1",
                 "key_url": "https://console.mistral.ai/api-keys"},
     "xai": {"label": "xAI (Grok)", "kind": "openai", "base_url": "https://api.x.ai/v1", "key_url": "https://console.x.ai"},
+    "nvidia": {"label": "NVIDIA (NIM)", "kind": "openai", "base_url": "https://integrate.api.nvidia.com/v1",
+               "key_url": "https://build.nvidia.com"},
     "custom": {"label": "Outro (compatível com OpenAI)", "kind": "openai", "base_url": "", "key_url": ""},
 }
 
